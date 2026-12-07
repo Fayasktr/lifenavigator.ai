@@ -3,8 +3,9 @@
 ## Product
 
 - LifeNavigator helps students and career switchers identify a direction and turn it into manageable work. The product flow is assessment, result, roadmap, and mentor conversation prep.
-- Keep navigation shallow and prefer one primary action per screen. Use short, concrete labels. Reserve gloss for primary buttons, artwork, and small accents. Keep everyday reading surfaces quiet and high contrast.
+- Keep navigation shallow and prefer one primary action per screen. Use short, concrete labels. Keep the dark reading surfaces high contrast and reserve gloss for primary actions, artwork, and navigation accents.
 - Assessment results are interest-based recommendations. Keep job outcomes, credentials, and mentor availability factual. Mentor prep currently stores questions and notes. A real scheduling feature needs a verified mentor roster and a booking provider.
+- Use `.agents/skills/career-assessment/SKILL.md` for questionnaire, scoring, and result-copy changes.
 
 ## Where to work
 
@@ -18,10 +19,10 @@
 
 - Vercel serves the Next.js build. The recommended production backend is Firebase Auth and Cloud Firestore in the existing `lifenav-d3cb9` project.
 - The app stores each signed-in user's workspace at `lifenavigatorV2Users/{uid}`. Keep reads and writes owner-only. Update Firestore rules alongside any document shape change and verify applicable wildcard rules on the shared project.
-- Guest progress stays in browser storage. Copy it to an account only on user action. Preserve existing cloud data during that copy and avoid transferring one account's data to another.
+- Google sign-in is required for the assessment, roadmap, and mentor notes. Workspace progress is saved to Firestore. Keep temporary questionnaire drafts scoped to the current Firebase UID, and clear the draft after Firestore acknowledges the result.
 - Only standard Firebase Web SDK config belongs in `NEXT_PUBLIC_*`. Keep Gemini credentials, deployment tokens, service-account files, and user data out of the repository and browser build.
 - In the shared Firebase project, merge rule changes into the existing rule set and retain its other matches. Production deployments should use a stable Vercel domain on the Firebase Auth authorized-domain list.
-- Push changes through GitHub. Vercel deploys the `main` branch to production and uses guest mode on preview branches until Firebase is configured for an approved preview domain.
+- Push changes through GitHub. Vercel deploys the `main` branch to production. Authenticated preview work requires Firebase configuration for an approved preview domain.
 
 ## Verify changes
 

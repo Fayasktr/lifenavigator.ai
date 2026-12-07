@@ -2,13 +2,12 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { isAssessment, type Assessment } from '@/lib/career';
 import { firebaseConfigured, getFirebase } from '@/lib/firebase';
 
 type Workspace = { assessment?: Assessment; progress?: Record<string, boolean>; mentorNotes?: string };
-type Sync = 'local' | 'loading' | 'synced' | 'pending' | 'offline' | 'error';
-const guestKey = 'lifenavigator-v2:guest';
+type Sync = 'loading' | 'synced' | 'pending' | 'offline' | 'error';
 const collection = 'lifenavigatorV2Users';
 const empty: Workspace = {};
 
@@ -26,11 +25,6 @@ function readWorkspace(value: unknown): Workspace {
   return safe;
 }
 
-function readGuest(): Workspace {
-  try { return readWorkspace(JSON.parse(localStorage.getItem(guestKey) ?? 'null')); }
-  catch { return {}; }
-}
-
 const WorkspaceContext = createContext<{
   data: Workspace;
   user: User | null;
@@ -38,32 +32,28 @@ const WorkspaceContext = createContext<{
   ready: boolean;
   sync: Sync;
   message: string;
-  hasGuestWork: boolean;
-  save: (change: Workspace) => void;
+  canSave: boolean;
+  save: (change: Workspace) => Promise<boolean>;
   login: () => Promise<void>;
   logout: () => Promise<void>;
-  importGuest: () => Promise<void>;
 } | null>(null);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const [guest, setGuest] = useState<Workspace>(empty);
-  const [guestReady, setGuestReady] = useState(false);
   const [auth, setAuth] = useState<{ user: User | null; ready: boolean }>({ user: null, ready: !firebaseConfigured });
   const [cloud, setCloud] = useState<{ uid: string; data: Workspace; sync: Sync } | null>(null);
   const [message, setMessage] = useState('');
   const user = auth.user;
 
   useEffect(() => {
-    function loadGuest() { setGuest(readGuest()); }
-    loadGuest();
-    setGuestReady(true);
-    window.addEventListener('storage', loadGuest);
     const firebase = getFirebase();
     const unsubscribe = firebase && onAuthStateChanged(firebase.auth,
-      (user) => { setCloud(null); setAuth({ user, ready: true }); },
+      (user) => {
+        setCloud((current) => current?.uid === user?.uid ? current : null);
+        setAuth({ user, ready: true });
+      },
       () => { setAuth({ user: null, ready: true }); setMessage('Sign-in is temporarily unavailable.'); },
     );
-    return () => { window.removeEventListener('storage', loadGuest); unsubscribe?.(); };
+    return () => { unsubscribe?.(); };
   }, []);
 
   useEffect(() => {
@@ -74,25 +64,27 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setCloud({ uid: user.uid, data: readWorkspace(snapshot.data()), sync });
     }, () => {
       setCloud({ uid: user.uid, data: empty, sync: 'error' });
-      setMessage('Cloud sync is unavailable. Guest work in this browser is still saved.');
+      setMessage('LifeNavigator could not load your Firebase workspace. Try reloading.');
     });
   }, [user]);
 
-  function save(change: Workspace) {
+  const activeCloud = cloud && cloud.uid === user?.uid ? cloud : null;
+  const sync = activeCloud?.sync ?? 'loading';
+  const canSave = sync === 'synced' || sync === 'pending';
+
+  async function save(change: Workspace): Promise<boolean> {
     setMessage('');
-    if (!user) {
-      const last = readGuest();
-      const next = { ...last, ...change, ...(change.progress && { progress: { ...last.progress, ...change.progress } }) };
-      setGuest(next);
-      try { localStorage.setItem(guestKey, JSON.stringify(next)); }
-      catch { setMessage('Browser storage is unavailable. Your changes only last until you leave this page.'); }
-      return;
-    }
     const firebase = getFirebase();
-    if (!firebase) return;
-    void setDoc(doc(firebase.db, collection, user.uid), change, { merge: true }).catch(() => {
-      setMessage('This change could not be synced. Check your connection and try again.');
-    });
+    if (!user || !firebase || firebase.auth.currentUser?.uid !== user.uid || !canSave) return false;
+    try {
+      await setDoc(doc(firebase.db, collection, user.uid), change, { merge: true });
+      return firebase.auth.currentUser?.uid === user.uid;
+    } catch {
+      if (firebase.auth.currentUser?.uid === user.uid) {
+        setMessage('Firebase could not save this change. Check your connection and try again.');
+      }
+      return false;
+    }
   }
 
   async function login() {
@@ -102,7 +94,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     try { await signInWithPopup(firebase.auth, new GoogleAuthProvider()); }
     catch (error) {
       const code = (error as { code?: string }).code;
-      setMessage(code === 'auth/unauthorized-domain' ? 'Sign-in needs this site address added in Firebase.' : 'Google sign-in did not complete. Please try again.');
+      if (code === 'auth/unauthorized-domain') setMessage('Google sign-in is unavailable on this address. Open the production site to sign in.');
+      else if (code === 'auth/popup-blocked') setMessage('Allow pop-ups for this site and try Google sign-in again.');
+      else setMessage('Google sign-in did not complete. Please try again.');
     }
   }
 
@@ -113,30 +107,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     catch { setMessage('Sign-out did not complete. Please try again.'); }
   }
 
-  async function importGuest() {
-    const firebase = getFirebase();
-    if (!firebase || !user) return;
-    setMessage('');
-    try {
-      const ref = doc(firebase.db, collection, user.uid);
-      await runTransaction(firebase.db, async (transaction) => {
-        const current = readWorkspace((await transaction.get(ref)).data());
-        const changes: Workspace = {};
-        if (!current.assessment && guest.assessment) changes.assessment = guest.assessment;
-        if (current.mentorNotes === undefined && guest.mentorNotes !== undefined) changes.mentorNotes = guest.mentorNotes;
-        if (guest.progress) changes.progress = { ...guest.progress, ...current.progress };
-        if (Object.keys(changes).length) transaction.set(ref, changes, { merge: true });
-      });
-      setMessage('Guest work copied. Existing account progress takes priority.');
-    } catch { setMessage('Guest work could not be copied. Please try again.'); }
-  }
-
-  const activeCloud = cloud?.uid === user?.uid ? cloud : null;
   return <WorkspaceContext.Provider value={{
-    data: user ? activeCloud?.data ?? empty : guest,
-    user, configured: firebaseConfigured, ready: auth.ready && guestReady,
-    sync: user ? activeCloud?.sync ?? 'loading' : 'local', message,
-    hasGuestWork: Object.keys(guest).length > 0, save, login, logout, importGuest,
+    data: activeCloud?.data ?? empty, user, configured: firebaseConfigured, ready: auth.ready,
+    sync, message, canSave, save, login, logout,
   }}>{children}</WorkspaceContext.Provider>;
 }
 

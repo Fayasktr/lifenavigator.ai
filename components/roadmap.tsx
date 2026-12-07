@@ -1,25 +1,28 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, Flag, LockKeyhole, MoveUpRight } from 'lucide-react';
-import { useState } from 'react';
-import { phases, rankTracks, trackIds, tracks, type TrackId } from '@/lib/career';
+import { phases, summarizeInterests, trackIds, tracks } from '@/lib/career';
 import { useWorkspace } from '@/components/workspace';
 
 export function Roadmap() {
-  const { data, ready, save, sync, message } = useWorkspace();
-  const [selected, setSelected] = useState<TrackId>();
-  const best = data.assessment ? rankTracks(data.assessment.answers)[0] : undefined;
-  const id = selected ?? best ?? 'engineering';
+  const { data, save, sync, canSave, message } = useWorkspace();
+  const requestedTrack = useSearchParams().get('track');
+  const router = useRouter();
+  const leading = data.assessment ? summarizeInterests(data.assessment.answers).leading : [];
+  const id = trackIds.find((track) => track === requestedTrack) ?? leading[0] ?? 'engineering';
   const track = tracks[id];
   const completed = track.tasks.reduce((sum, tasks, phase) => sum + tasks.filter((_, task) => data.progress?.[`${id}-${phase}-${task}`]).length, 0);
   const total = track.tasks.flat().length;
-  if (!ready || sync === 'loading') return <section className="shell narrow page-space"><p role="status">Loading your roadmap…</p></section>;
   return <section className="shell roadmap-page page-space">
     <div className="page-intro">
       <div><p className="eyebrow">Your next 12 months</p><h1>Career roadmap</h1><p className="page-lead">A practical project in each phase and a portfolio piece by the end.</p></div>
-      <label className="field track-field">Career path<select value={id} onChange={(event) => setSelected(event.target.value as TrackId)}>
-        {trackIds.map((id) => <option value={id} key={id}>{tracks[id].title}{best === id ? ' · Top match' : ''}</option>)}
+      <label className="field track-field">Career path<select value={id} onChange={(event) => {
+        const track = trackIds.find((track) => track === event.target.value);
+        if (track) router.replace(`/roadmap?track=${track}`, { scroll: false });
+      }}>
+        {trackIds.map((id) => <option value={id} key={id}>{tracks[id].title}{leading.length === 1 && leading[0] === id ? ' · Interest match' : ''}</option>)}
       </select></label>
     </div>
     <div className="roadmap-banner">
@@ -35,7 +38,7 @@ export function Roadmap() {
           const key = `${id}-${phaseIndex}-${taskIndex}`;
           const checked = data.progress?.[key] ?? false;
           return <label className="task" key={key}>
-            <input type="checkbox" checked={checked} disabled={sync === 'error'} onChange={(event) => save({ progress: { [key]: event.target.checked } })} />
+            <input type="checkbox" checked={checked} disabled={!canSave} onChange={(event) => { void save({ progress: { [key]: event.target.checked } }); }} />
             <span className="check-mark">{checked && <Check size={14} aria-hidden />}</span><span>{label}</span>
           </label>;
         })}
@@ -43,7 +46,7 @@ export function Roadmap() {
     </div>
     <div className="roadmap-footer">
       {data.assessment ? <Link className="text-action" href="/mentorship">Prepare for a mentor chat <MoveUpRight size={17} aria-hidden /></Link> : <Link className="text-action" href="/assessment">Find my career match <ArrowRight size={17} aria-hidden /></Link>}
-      <small><LockKeyhole size={14} aria-hidden /> {sync === 'synced' ? 'Saved to your account' : sync === 'pending' ? 'Saving to your account…' : sync === 'offline' ? 'Offline. Changes sync when you reconnect.' : sync === 'error' ? 'Cloud sync unavailable' : 'Saved in this browser'}</small>
+      <small role="status"><LockKeyhole size={14} aria-hidden /> {sync === 'synced' ? 'Synced to your account' : sync === 'pending' ? 'Saving to your account…' : 'Offline. Reconnect to save changes.'}</small>
     </div>
     {message && <p className="muted" role="status">{message}</p>}
   </section>;

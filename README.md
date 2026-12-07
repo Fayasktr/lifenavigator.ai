@@ -11,7 +11,9 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The app is usable in guest mode with no cloud configuration. It saves guest progress in the current browser. The assessment scores answer preferences and creates a roadmap from curated tasks. Mentor prep saves questions for a real conversation you arrange yourself.
+Open [localhost:3000](http://localhost:3000). The landing page works without Firebase configuration. Set up the Firebase Web SDK variables below to use Google sign-in and the workspace locally.
+
+The assessment asks which activities you would enjoy and recommends roadmaps from four career paths. It shows ties and close results and asks for your preferred study pace separately. See the [career assessment skill](.agents/skills/career-assessment/SKILL.md) for the design and scoring approach.
 
 ## Database choice
 
@@ -19,7 +21,7 @@ Use Firebase Auth and Cloud Firestore in `lifenav-d3cb9`. The app stores assessm
 
 ## Firebase cloud sync
 
-The production Vercel environment uses the existing `lifenav-d3cb9` project. Firebase Auth authorizes `lifenavigator-next.vercel.app`, and Firestore rules scope each new workspace document to its signed-in owner. Local development can run in guest mode.
+The production Vercel environment uses the existing `lifenav-d3cb9` project. Google sign-in is required for the assessment, roadmap, and mentor notes. Firebase Auth authorizes `lifenavigator-next.vercel.app`, and Firestore rules scope each workspace document to its signed-in owner.
 
 To reproduce the production Firebase configuration for another environment:
 
@@ -32,7 +34,7 @@ To reproduce the production Firebase configuration for another environment:
 
 Production runs at [lifenavigator-next.vercel.app](https://lifenavigator-next.vercel.app/). GitHub Actions installs the locked dependencies, type-checks the app, and runs a production build on pull requests to `main` and pushes to `main`.
 
-The Vercel Git integration builds the repository root and deploys `main` to production. Vercel creates preview deployments for other branches. The app uses guest mode on previews because the Firebase variables and authorized hostname are configured for production. [Source repository](https://github.com/Fayasktr/lifenavigator.ai) · [GitHub Actions runs](https://github.com/Fayasktr/lifenavigator.ai/actions) · [Vercel project](https://vercel.com/fayas-kps-projects/lifenavigator-next)
+The Vercel Git integration builds the repository root and deploys `main` to production. Vercel creates preview deployments for other branches. The Firebase variables and authorized hostname are configured for production. [Source repository](https://github.com/Fayasktr/lifenavigator.ai) · [GitHub Actions runs](https://github.com/Fayasktr/lifenavigator.ai/actions) · [Vercel project](https://vercel.com/fayas-kps-projects/lifenavigator-next)
 
 ## Artwork
 

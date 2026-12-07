@@ -49,14 +49,78 @@ export const tracks = {
 } satisfies Record<TrackId, { title: string; summary: string; project: string; tasks: string[][] }>;
 
 export const questions: { title: string; options: Record<TrackId, string> }[] = [
-  { title: 'Which kind of work pulls you in?', options: { engineering: 'Building something that works', design: 'Making a confusing experience easier', data: 'Finding the story behind the numbers', product: 'Deciding what a team should do next' } },
-  { title: 'A project is stuck. What would you reach for first?', options: { engineering: 'A way to reproduce the problem', design: 'A conversation with someone using it', data: 'Measurements that show where things change', product: 'A clear goal and agreed priorities' } },
-  { title: 'What would you happily spend a weekend learning?', options: { engineering: 'How to launch a small web app', design: 'How to design an interactive prototype', data: 'How to work with a messy dataset', product: 'How to test whether a product idea is worth building' } },
-  { title: 'Which result would make you most proud?', options: { engineering: 'Shipping a reliable tool that solves a problem', design: 'Seeing someone use a flow I simplified', data: 'Finding evidence that changes a decision', product: 'Aligning a team around a useful outcome' } },
-  { title: 'What kind of problem do you enjoy breaking down?', options: { engineering: 'Why a system behaves the way it does', design: 'Why a task feels hard to complete', data: 'Why two numbers tell different stories', product: 'Why a team keeps building the wrong thing' } },
-  { title: 'Which portfolio piece would you want to show?', options: { engineering: 'A deployed application', design: 'A prototype and user research case study', data: 'A dashboard with a clear recommendation', product: 'A product experiment and the decision it informed' } },
-  { title: 'Which role feels most natural in a group?', options: { engineering: 'The person who makes the solution work', design: 'The person who keeps the user in mind', data: 'The person who asks what the evidence shows', product: 'The person who makes the next step clear' } },
-  { title: 'Which type of feedback helps you most?', options: { engineering: 'A code review with concrete improvements', design: 'Observing someone try the experience', data: 'A challenge to my assumptions or calculations', product: 'A discussion about whether we picked the right outcome' } },
+  {
+    title: 'A library wants to offer online room bookings. Which task appeals to you?',
+    options: {
+      engineering: 'Build the part that records a booking and prevents double bookings.',
+      design: 'Sketch a booking screen people can find their way around.',
+      data: 'Compare booking records to see when people request rooms.',
+      product: 'Talk with staff and visitors to decide what the first version should cover.',
+    },
+  },
+  {
+    title: 'People stop partway through signing up for a class. What would you explore?',
+    options: {
+      engineering: 'Recreate the steps that cause the form to stop working.',
+      design: 'Watch someone try the form and see where the instructions confuse them.',
+      data: 'Compare sign-up attempts to find the step where people usually leave.',
+      product: 'Gather the different issues and decide with the team which to address first.',
+    },
+  },
+  {
+    title: 'Your group has an afternoon to try an idea for a study planner. What would you take on?',
+    options: {
+      engineering: 'Make a working reminder that can be set and edited.',
+      design: 'Draw two ways to see upcoming study sessions and ask people to try them.',
+      data: 'Look through a set of study logs for common gaps in people’s plans.',
+      product: 'Choose one problem for the group to test and agree what would count as progress.',
+    },
+  },
+  {
+    title: 'A neighborhood group wants to waste less food. Which task interests you?',
+    options: {
+      engineering: 'Put together a simple tool that records available food for pickup.',
+      design: 'Try different ways of showing pickup details so people can scan them quickly.',
+      data: 'Compare records of leftover food to see what is being wasted and when.',
+      product: 'Talk to donors and volunteers to decide where the group can help most.',
+    },
+  },
+  {
+    title: 'An event registration tool has been running for a month. Which question would you explore?',
+    options: {
+      engineering: 'What causes confirmation emails to arrive late?',
+      design: 'How easily can someone tell whether their registration is complete?',
+      data: 'Which events have the largest gap between registrations and attendance?',
+      product: 'Which change would be most useful given the organizers’ limited time?',
+    },
+  },
+  {
+    title: 'A team is showing an improved website. Which part would you like to prepare?',
+    options: {
+      engineering: 'A demonstration of how the new feature works behind the scenes.',
+      design: 'A walkthrough of how an example visitor uses the updated site.',
+      data: 'A chart that shows what changed in how people use the site.',
+      product: 'An explanation of why the team chose this problem and what it will do next.',
+    },
+  },
+  {
+    title: 'People keep asking a volunteer group the same questions. What would you try?',
+    options: {
+      engineering: 'Build a searchable page that makes answers easy to update.',
+      design: 'Test a few labels and layouts with people looking for answers.',
+      data: 'Group past messages to see which questions come up most often.',
+      product: 'Decide with the group which questions to address first and how to tell if it helped.',
+    },
+  },
+  {
+    title: 'You could try one short guided project. Which would you choose?',
+    options: {
+      engineering: 'Make a page that saves and displays a reading list.',
+      design: 'Plan and test how people would add a book to a reading list.',
+      data: 'Use a set of reading records to answer a question about habits.',
+      product: 'Interview readers and choose what a reading-list tool should do first.',
+    },
+  },
 ];
 
 export const paces = ['2–3 hours', '4–6 hours', '7+ hours'] as const;
@@ -70,10 +134,20 @@ export const phases = [
   { title: 'Show your work', months: 'Months 10–12' },
 ];
 
-export function rankTracks(answers: TrackId[]) {
-  const scores: Record<TrackId, number> = { engineering: 0, design: 0, data: 0, product: 0 };
-  for (const answer of answers) scores[answer]++;
-  return [...trackIds].sort((a, b) => scores[b] - scores[a] || answers.indexOf(a) - answers.indexOf(b));
+export function summarizeInterests(answers: readonly TrackId[]) {
+  const counts: Record<TrackId, number> = { engineering: 0, design: 0, data: 0, product: 0 };
+  for (const answer of answers) counts[answer]++;
+  const highest = Math.max(...Object.values(counts));
+  return {
+    leading: trackIds.filter((id) => highest > 0 && counts[id] === highest),
+    close: trackIds.filter((id) => counts[id] > 0 && counts[id] === highest - 1),
+    counts,
+  };
+}
+
+export function rankTracks(answers: readonly TrackId[]) {
+  const { counts } = summarizeInterests(answers);
+  return [...trackIds].sort((a, b) => counts[b] - counts[a] || answers.indexOf(a) - answers.indexOf(b));
 }
 
 export function isAssessment(value: unknown): value is Assessment {
