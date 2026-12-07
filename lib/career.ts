@@ -150,6 +150,20 @@ export function rankTracks(answers: readonly TrackId[]) {
   return [...trackIds].sort((a, b) => counts[b] - counts[a] || answers.indexOf(a) - answers.indexOf(b));
 }
 
+export function resolveRoadmapTrack(
+  requestedTrack: string | null,
+  leading: readonly TrackId[],
+  progress: Readonly<Record<string, boolean>> = {},
+): TrackId | undefined {
+  const selected = trackIds.find((track) => track === requestedTrack);
+  if (selected) return selected;
+  if (leading.length > 0) return leading.length === 1 ? leading[0] : undefined;
+
+  const milestones = Object.entries(progress);
+  const started = trackIds.filter((track) => milestones.some(([key, checked]) => checked && key.startsWith(`${track}-`)));
+  return started.length === 1 ? started[0] : undefined;
+}
+
 export function isAssessment(value: unknown): value is Assessment {
   if (!value || typeof value !== 'object') return false;
   const { answers, pace } = value as Assessment;

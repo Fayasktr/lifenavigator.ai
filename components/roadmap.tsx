@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, Flag, LockKeyhole, MoveUpRight } from 'lucide-react';
-import { phases, summarizeInterests, trackIds, tracks } from '@/lib/career';
+import { phases, resolveRoadmapTrack, summarizeInterests, trackIds, tracks } from '@/lib/career';
 import { useWorkspace } from '@/components/workspace';
 
 export function Roadmap() {
@@ -11,9 +11,7 @@ export function Roadmap() {
   const requestedTrack = useSearchParams().get('track');
   const router = useRouter();
   const leading = data.assessment ? summarizeInterests(data.assessment.answers).leading : [];
-  const milestones = Object.entries(data.progress ?? {});
-  const started = trackIds.filter((track) => milestones.some(([key, checked]) => checked && key.startsWith(`${track}-`)));
-  const id = trackIds.find((track) => track === requestedTrack) ?? (leading.length === 1 ? leading[0] : undefined) ?? (started.length === 1 ? started[0] : undefined);
+  const id = resolveRoadmapTrack(requestedTrack, leading, data.progress);
   const header = <div className="page-intro">
       <div><p className="eyebrow">Your next 12 months</p><h1>Career roadmap</h1><p className="page-lead">A practical project in each phase and a portfolio piece by the end.</p></div>
       <label className="field track-field">Career path<select value={id ?? ''} onChange={(event) => {
