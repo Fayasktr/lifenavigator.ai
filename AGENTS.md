@@ -13,7 +13,7 @@
 - `app/` contains the Next.js App Router pages and shared visual styles. Page metadata lives beside each route.
 - `components/` contains interactive screens and the workspace provider. Keep third-party service calls out of presentational components.
 - `lib/career.ts` is the source of truth for track IDs, assessment answers, and roadmap tasks. Keep stable progress keys or write a migration for a change in their meaning.
-- `lib/career-evaluation.ts` defines the optional AI career evaluation. Ground observations in selected activities and preserve the deterministic ranking and ties. Keep private profile details and mentor notes out of the model request.
+- `lib/career-evaluation.ts` defines the AI career map prompt and schema. Compare the eligible paths and ground observations in selected activities. Keep one leading path as the suggested starting point and preserve deterministic counts and ties. Keep private profile details and mentor notes out of the model request.
 - `lib/aptitude.ts` defines the server-side aptitude bank and answer key. `lib/aptitude-report.ts` defines the shared response contract, and `lib/aptitude-coaching.ts` owns the Responses API prompt and schema. Verify every answer and explanation when updating the bank. Change the test ID when answer ordering or meaning changes.
 - `lib/firebase.ts` initializes the browser SDK. The recovered Firebase Hosting bundle is a reference in the parent folder.
 - For framework APIs, use the official Next.js documentation for the installed version.

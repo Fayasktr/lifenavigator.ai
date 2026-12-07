@@ -125,9 +125,26 @@ input:checked + .radio-mark, input:checked + .check-mark { background: var(--acc
 .career-evaluation h3 { margin: 18px 0 7px; }
 .career-evaluation > p { margin: 9px 0; }
 .career-evaluation .button { margin-top: 5px; }
-.evaluation-evidence { list-style: none; padding: 0; display: grid; gap: 8px; margin: 0; }
-.evaluation-evidence li { padding: 12px; background: var(--well); border-radius: 10px; border: 1px solid var(--line); }
-.evaluation-evidence p { margin-top: 5px; color: var(--muted); }
+.career-map-root { margin-top: 14px; padding: 12px 14px; background: var(--well); border: 1px solid var(--line); border-radius: 10px; }
+.career-map-root h3, .career-map-card h3 { margin: 0; }
+.career-map-root p, .career-map-card p { margin: 5px 0 0; }
+.career-map-branches { --branch-indent: 22px; padding: 0; margin: 0 0 0 15px; list-style: none; }
+.career-map-branches > li { position: relative; padding: 10px 0 0 var(--branch-indent); }
+.career-map-branches > li::before, .career-map-branches > li::after { content: ""; position: absolute; inset-inline-start: 0; border-color: var(--line-strong); border-style: solid; border-width: 0; }
+.career-map-branches > li::before { inset-block: 0; border-inline-start-width: 1px; }
+.career-map-branches > li::after { inset-block-start: 29px; width: var(--branch-indent); border-block-start-width: 1px; }
+.career-map-branches > li:last-child::before { inset-block-end: auto; height: 29px; }
+.career-map-card { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.career-map-first { border-color: #799ebc; background: linear-gradient(130deg, #edf6fd, #fff 75%); }
+.career-map-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.career-map-start { padding: 2px 7px; border-radius: 5px; background: #dbeafa; color: #164575; font-size: .75rem; font-weight: 700; }
+.career-map-areas { list-style: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 9px 0; }
+.career-map-areas li { border: 1px solid var(--line); border-radius: 5px; background: var(--well); color: var(--muted); padding: 2px 6px; font-size: .78rem; }
+.career-map-details { padding-top: 8px; border-top: 1px solid var(--line); font-size: .88rem; }
+.career-map-details summary { cursor: pointer; font-weight: 650; }
+.career-map-details summary span { display: inline-block; padding-inline-start: 4px; color: var(--muted); font-weight: 500; }
+.career-map-details ul { padding-inline-start: 20px; margin: 7px 0; }
+.career-map-details .text-action { margin-top: 7px; }
 .muted { color: var(--muted); font-size: .86rem; margin-top: 13px; }
 .muted:empty { display: none; }
 .page-intro { display: flex; justify-content: space-between; gap: 15px; align-items: end; margin-bottom: 22px; }

@@ -158,9 +158,12 @@ export function assessmentArea(answers: readonly TrackId[]): CareerArea {
   return techTrackIds.some((id) => id === answers[0]) ? 'technology' : 'public';
 }
 
+export function assessmentTracks(area: CareerArea): readonly TrackId[] {
+  return area === 'technology' ? techTrackIds : beyondTechTrackIds;
+}
+
 export function isAssessmentAnswer(value: unknown, area: CareerArea): value is TrackId {
-  const ids = area === 'technology' ? techTrackIds : beyondTechTrackIds;
-  return ids.some((id) => id === value);
+  return assessmentTracks(area).some((id) => id === value);
 }
 
 function orderQuestion<T extends TrackId>(

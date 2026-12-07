@@ -1,10 +1,11 @@
 'use client';
 
-import { Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { assessmentArea, assessmentQuestion, tracks, type Assessment } from '@/lib/career';
-import { assessmentFingerprint, evaluationPaths, isCareerEvaluationReport, type CareerEvaluationReport } from '@/lib/career-evaluation-report';
+import { assessmentArea, assessmentQuestion, summarizeInterests, tracks, type Assessment } from '@/lib/career';
+import { assessmentFingerprint, careerMapVersion, isCareerEvaluationReport, type CareerEvaluationReport } from '@/lib/career-evaluation-report';
 
 const messages: Record<string, string> = {
   not_configured: 'AI evaluation is currently unavailable. Your interest result is ready above.',
@@ -20,7 +21,7 @@ export function CareerEvaluation({ assessment, user }: { assessment: Assessment;
   const [status, setStatus] = useState('idle');
   const activeRequest = useRef<AbortController>(null);
   const fingerprint = assessmentFingerprint(assessment);
-  const storageKey = `lifenavigator:career-evaluation-v1:${user.uid}:${fingerprint}`;
+  const storageKey = `lifenavigator:career-evaluation-v${careerMapVersion}:${user.uid}:${fingerprint}`;
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -64,30 +65,49 @@ export function CareerEvaluation({ assessment, user }: { assessment: Assessment;
 
   const evaluation = report?.evaluation;
   const area = assessmentArea(assessment.answers);
+  const { counts } = summarizeInterests(assessment.answers);
   return <section className="panel career-evaluation" aria-labelledby="career-evaluation-heading">
-    <h2 id="career-evaluation-heading" ref={heading} tabIndex={-1}>AI career evaluation</h2>
+    <h2 id="career-evaluation-heading" ref={heading} tabIndex={-1}>AI career map</h2>
     {!evaluation ? <>
-      <p>Get an explanation of your choices and an activity to try. This shares your selected activities and study pace with OpenAI.</p>
+      <p>Compare possible paths, see which one to explore first, and find an activity to try. This shares your selected activities and study pace with OpenAI.</p>
       <button className="button button-outline" type="button" disabled={status === 'loading'} onClick={generate}>
-        <Sparkles size={17} aria-hidden /> {status === 'loading' ? 'Evaluating your choices…' : status === 'idle' ? 'Generate AI evaluation' : 'Try AI evaluation again'}
+        <Sparkles size={17} aria-hidden /> {status === 'loading' ? 'Comparing your choices…' : status === 'idle' ? 'Generate career map' : 'Try again'}
       </button>
-      {status !== 'idle' && <p className="muted" role="status">{status === 'loading' ? 'Preparing your evaluation.' : messages[status]}</p>}
+      {status !== 'idle' && <p className="muted" role="status">{status === 'loading' ? 'Preparing your career map.' : messages[status]}</p>}
     </> : <>
-      <p className="evaluation-summary">{evaluation.summary}</p>
-      <h3>What you chose</h3>
-      <ul className="evaluation-evidence">
-        {evaluation.evidence.map(({ question, takeaway }) => {
-          const index = question - 1;
-          const answer = assessmentQuestion(area, index).choices.find((choice) => choice.value === assessment.answers[index]);
-          return <li key={question}><strong>{answer?.label}</strong><p>{takeaway}</p></li>;
-        })}
-      </ul>
-      <h3>Try this next</h3>
-      <ul className="evaluation-evidence">
-        {evaluationPaths(assessment).map((path) => <li key={path}><strong>{tracks[path].title}</strong>
-          <p>{evaluation.activities.find((activity) => activity.path === path)?.task}</p></li>)}
-      </ul>
-      <h3>One question to reflect on</h3>
+      <div className="career-map-root">
+        <h3>{evaluation.recommendations.length} paths to explore</h3>
+        <p>{evaluation.summary}</p>
+      </div>
+      <ol className="career-map-branches" aria-label="Career paths in suggested order">
+        {evaluation.recommendations.map(({ path, rationale, evidence, branches, activity }, index) => (
+          <li key={path}>
+            <article className={index === 0 ? 'career-map-card career-map-first' : 'career-map-card'} aria-labelledby={`career-map-${path}`}>
+              <header>
+                <h3 id={`career-map-${path}`}>{tracks[path].title}</h3>
+                {index === 0 && <span className="career-map-start">Start here</span>}
+              </header>
+              <p>{rationale}</p>
+              <ul className="career-map-areas" aria-label={`Work areas in ${tracks[path].title}`}>
+                {branches.map((branch) => <li key={branch}>{branch}</li>)}
+              </ul>
+              <details className="career-map-details" open={index === 0}>
+                <summary>Answer evidence and next step <span>{counts[path]}/{assessment.answers.length} picks</span></summary>
+                {evidence.length > 0 ? <ul>
+                  {evidence.map((question) => <li key={question}>
+                    {assessmentQuestion(area, question - 1).choices.find((choice) => choice.value === path)?.label}
+                  </li>)}
+                </ul> : <p>You can try this as a comparison path.</p>}
+                <p><strong>Try next</strong> {activity}</p>
+                <Link className="text-action" href={`/roadmap?track=${path}`} aria-label={`Open ${tracks[path].title} roadmap`}>
+                  Open roadmap <ArrowRight size={15} aria-hidden />
+                </Link>
+              </details>
+            </article>
+          </li>
+        ))}
+      </ol>
+      <h3>Reflect on your options</h3>
       <p>{evaluation.reflectionQuestion}</p>
       <p className="muted">Generated by {report.model} for career exploration.</p>
     </>}

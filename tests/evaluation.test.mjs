@@ -18,24 +18,45 @@ hook.deregister();
 const medicine = { answers: ['medicine', 'medicine', 'medicine', 'medicine', 'law', 'medicine', 'ips', 'medicine'], pace: '4–6 hours' };
 const medicineOutput = {
   summary: 'Your choices leaned toward listening to patients and explaining the steps of a visit.',
-  evidence: [
-    { question: 1, takeaway: 'You chose to ask follow-up questions in a sample patient conversation.' },
-    { question: 8, takeaway: 'You picked the activity that explains a clinic visit in plain language.' },
+  recommendations: [
+    {
+      path: 'medicine', rationale: 'You chose to ask follow-up questions and explain a clinic visit in plain language.',
+      evidence: [1, 8], branches: ['Patient communication', 'Community health'],
+      activity: 'Write a plain-language welcome guide for a fictional clinic and ask a friend what they would still want to know.',
+    },
+    {
+      path: 'law', rationale: 'You were also interested in explaining confidentiality during a dispute.',
+      evidence: [5], branches: ['Case preparation', 'Dispute resolution'],
+      activity: 'Write down two questions you would ask about the facts in a fictional dispute.',
+    },
+    {
+      path: 'ips', rationale: 'You chose to review how a simulated community meeting documented residents’ concerns.',
+      evidence: [7], branches: ['Community engagement', 'Public safety coordination'],
+      activity: 'Turn a fictional meeting transcript into a short update for residents.',
+    },
   ],
-  activities: [{ path: 'medicine', task: 'Write a plain-language welcome guide for a fictional clinic and ask a friend what they would still want to know.' }],
   reflectionQuestion: 'Did you enjoy asking questions or explaining the process more?',
 };
 
 const tied = { answers: ['law', 'ips', 'law', 'ips', 'law', 'ips', 'law', 'ips'], pace: '2–3 hours' };
 const tiedOutput = {
-  summary: 'You picked activities in legal reasoning and public safety equally often.',
-  evidence: [
-    { question: 1, takeaway: 'You chose to compare the arguments in a fictional dispute.' },
-    { question: 2, takeaway: 'You chose to coordinate updates about a neighbourhood event.' },
-  ],
-  activities: [
-    { path: 'law', task: 'Outline the strongest argument on each side of a fictional dispute.' },
-    { path: 'ips', task: 'Write a short update for residents about a fictional meeting.' },
+  summary: 'You picked legal reasoning and public safety equally often. A fictional community update gives you a quick way to try the latter first.',
+  recommendations: [
+    {
+      path: 'ips', rationale: 'You chose to coordinate updates about a neighbourhood event.',
+      evidence: [2], branches: ['Community engagement', 'Public safety coordination'],
+      activity: 'Write a short update for residents about a fictional meeting.',
+    },
+    {
+      path: 'law', rationale: 'You chose to compare the arguments in a fictional dispute.',
+      evidence: [1], branches: ['Legal research', 'Case preparation'],
+      activity: 'Outline the strongest argument on each side of a fictional dispute.',
+    },
+    {
+      path: 'medicine', rationale: 'Patient communication offers a different type of work to try for comparison.',
+      evidence: [], branches: ['Patient communication', 'Clinical teamwork'],
+      activity: 'Draft a greeting for a fictional clinic visitor and list two questions you could ask to learn what help they need.',
+    },
   ],
   reflectionQuestion: 'Which activity would you want to spend more time on?',
 };
@@ -74,7 +95,7 @@ function setTestEnvironment(t, key) {
   });
 }
 
-test('a career evaluation uses the saved picks and returns model-labeled evidence', async (t) => {
+test('a career map uses the saved picks and returns three model-ranked paths and branches', async (t) => {
   setTestEnvironment(t, 'fixture-key');
   const requests = t.mock.method(globalThis, 'fetch', async (url, init) => {
     const target = new URL(url);
@@ -89,7 +110,12 @@ test('a career evaluation uses the saved picks and returns model-labeled evidenc
     const input = JSON.parse(outbound.input);
     assert.equal(outbound.store, false);
     assert.equal(outbound.text.format.strict, true);
+    assert.equal(outbound.text.format.name, 'career_path_map');
+    assert.equal(outbound.reasoning.effort, 'low');
     assert.deepEqual(input.leading, ['medicine']);
+    assert.equal(input.recommendationCount, 3);
+    assert.deepEqual(input.candidates.map(({ path, picks }) => [path, picks]), [['medicine', 6], ['law', 1], ['ips', 1]]);
+    assert.ok(input.candidates.every(({ branches }) => branches.length >= 2));
     assert.equal(input.selected.length, 8);
     assert.match(input.selected[0].activity, /patient conversation/);
     assert.match(input.selected[7].activity, /clinic visit/);
@@ -106,11 +132,34 @@ test('a career evaluation uses the saved picks and returns model-labeled evidenc
   assert.equal(requests.mock.calls.filter(({ arguments: [url] }) => String(url).startsWith('https://api.openai.com/')).length, 1);
 });
 
-test('tied-path evaluation must use selected evidence and cover both leading paths', () => {
+test('a tied result permits either leader first and requires evidence for the corresponding path', () => {
+  const [ips, law, medicine] = tiedOutput.recommendations;
   assert.ok(isCareerEvaluation(tiedOutput, tied));
-  assert.ok(!isCareerEvaluation({ ...tiedOutput, evidence: [{ ...tiedOutput.evidence[0], question: 9 }, tiedOutput.evidence[1]] }, tied));
-  assert.ok(!isCareerEvaluation({ ...tiedOutput, evidence: [tiedOutput.evidence[0], { ...tiedOutput.evidence[1], question: 3 }] }, tied));
-  assert.ok(!isCareerEvaluation({ ...tiedOutput, activities: [tiedOutput.activities[0], { ...tiedOutput.activities[1], path: 'medicine' }] }, tied));
+  assert.ok(isCareerEvaluation({ ...tiedOutput, recommendations: [law, ips, medicine] }, tied));
+  assert.ok(!isCareerEvaluation({ ...tiedOutput, recommendations: [ips, law] }, tied));
+  assert.ok(!isCareerEvaluation({ ...tiedOutput, recommendations: [medicine, law, ips] }, tied));
+  assert.ok(!isCareerEvaluation({ ...tiedOutput, recommendations: [ips, ips, medicine] }, tied));
+  assert.ok(!isCareerEvaluation({ ...tiedOutput, recommendations: [{ ...ips, evidence: [9] }, law, medicine] }, tied));
+  assert.ok(!isCareerEvaluation({ ...tiedOutput, recommendations: [ips, { ...law, evidence: [2] }, medicine] }, tied));
+  assert.ok(!isCareerEvaluation({ ...tiedOutput, recommendations: [ips, law, { ...medicine, evidence: [1] }] }, tied));
+  assert.ok(!isCareerEvaluation({ ...tiedOutput, recommendations: [ips, law, { ...medicine, branches: ['Clinical teamwork', 'Legal research'] }] }, tied));
+});
+
+test('technology maps include all four paths and mark zero-pick paths with empty evidence', () => {
+  const technology = { answers: ['engineering', 'engineering', 'engineering', 'engineering', 'design', 'design', 'design', 'data'], pace: '7+ hours' };
+  const output = {
+    summary: 'Building features led your choices, with usability a close alternative.',
+    recommendations: [
+      { path: 'engineering', rationale: 'You picked the working reminder.', evidence: [3], branches: ['Web interfaces', 'Backend systems'], activity: 'Sketch the inputs for a reminder, then build a page that shows one saved reminder.' },
+      { path: 'design', rationale: 'You chose to test how people find answers.', evidence: [7], branches: ['User research', 'Interaction design'], activity: 'Ask a classmate to find a specific item on a paper sketch.' },
+      { path: 'data', rationale: 'You chose to answer a question from reading records.', evidence: [8], branches: ['Data cleaning', 'Reporting and dashboards'], activity: 'Make a chart showing which days have the most records in a toy dataset.' },
+      { path: 'product', rationale: 'Consider comparing this role to see whether prioritizing work appeals to you.', evidence: [], branches: ['Customer discovery', 'Prioritization'], activity: 'Put three fictional feature requests in order and explain your tradeoffs.' },
+    ],
+    reflectionQuestion: 'Would you rather make the feature work or learn where someone gets stuck?',
+  };
+  assert.ok(isCareerEvaluation(output, technology));
+  assert.ok(!isCareerEvaluation({ ...output, recommendations: output.recommendations.slice(0, 3) }, technology));
+  assert.ok(!isCareerEvaluation({ ...output, recommendations: [...output.recommendations.slice(0, 3), tiedOutput.recommendations[0]] }, technology));
 });
 
 test('missing keys, changed results, and other accounts cannot produce an evaluation', async (t) => {

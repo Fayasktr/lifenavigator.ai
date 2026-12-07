@@ -15,9 +15,11 @@ Open [localhost:3000](http://localhost:3000). The landing page works without Fir
 
 Choose the technology assessment to compare four tech roles, or compare medicine, law, and the Indian Police Service in India. The assessment counts the activities you choose, shows ties and close results, and uses your study pace separately. The results suggest paths to explore. See the [career assessment skill](.agents/skills/career-assessment/SKILL.md) for the design and scoring approach.
 
-## AI career evaluation
+## AI career map
 
-On the saved assessment result, choose **Generate AI evaluation**. The server reads the signed-in user's saved assessment with their Firebase ID token. OpenAI receives the selected activities, track counts, and study pace. The response explains the choices, cites two actual selections, gives a short trial activity for each leading or close path, and suggests a reflection question. The server validates the response before displaying it. The AI evaluation stays in the current browser tab, and the assessment remains saved to Firebase. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+On the saved assessment result, choose **Generate career map**. The server reads the signed-in user's saved assessment with their Firebase ID token. OpenAI receives the selected activities, track counts, study pace, and the careers and work areas available in that questionnaire.
+
+The prompt asks for three to five unique paths in a structured JSON response. The current questionnaires offer three or four paths. The model highlights one starting point from the leading interests, explains the alternatives, attaches answer evidence to the corresponding path, and suggests work areas and a short activity. The server checks the path count, ranking, evidence, and work areas before the UI renders the branching map. Ties remain visible in the saved interest result. The AI map stays in the current browser tab, and the assessment remains saved to Firebase. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
 
 ## Aptitude practice
 

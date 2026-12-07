@@ -12,6 +12,8 @@ type StructuredRequest = NonNullable<ReturnType<typeof getOpenAISettings>> & {
   name: string;
   schema: Record<string, unknown>;
   maxOutputTokens: number;
+  reasoningEffort?: 'none' | 'low';
+  timeoutMs?: number;
 };
 
 export async function requestStructuredOutput(request: StructuredRequest) {
@@ -23,13 +25,13 @@ export async function requestStructuredOutput(request: StructuredRequest) {
         model: request.model,
         instructions: request.instructions,
         input: JSON.stringify(request.input),
-        reasoning: { effort: 'none' },
+        reasoning: { effort: request.reasoningEffort ?? 'none' },
         store: false,
         max_output_tokens: request.maxOutputTokens,
         text: { format: { type: 'json_schema', name: request.name, strict: true, schema: request.schema } },
       }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(request.timeoutMs ?? 10000),
     });
     if (!response.ok) return null;
     const result = await response.json() as {
