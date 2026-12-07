@@ -1,11 +1,38 @@
-import { aptitudeDomains, coreAptitudeTest, type AptitudeDomain, type AptitudeQuestion, type AptitudeReport, type AptitudeReview } from './aptitude-report';
+import { aptitudeDomains, coreAptitudeTest, quickAptitudeTest, type AptitudeDomain, type AptitudeQuestion, type AptitudeReport, type AptitudeReview, type AptitudeTestId } from './aptitude-report';
 
 type Question = AptitudeQuestion & {
   answer: 0 | 1 | 2 | 3;
   explanation: string;
 };
 
-export const aptitudeQuestions: readonly Question[] = [
+const quickQuestions: readonly Question[] = [
+  {
+    domain: 'numbers',
+    scenario: 'A workshop has 30 seats. People have booked 18 of them.',
+    question: 'How many seats are still open?',
+    options: ['10', '12', '18', '48'],
+    answer: 1,
+    explanation: 'Subtract the 18 booked seats from the 30 seats in total. That leaves 12 open seats.',
+  },
+  {
+    domain: 'logic',
+    scenario: 'You must write a draft before reviewing it. You can send it after the review.',
+    question: 'Which order follows both rules?',
+    options: ['Review → Draft → Send', 'Draft → Send → Review', 'Draft → Review → Send', 'Send → Draft → Review'],
+    answer: 2,
+    explanation: 'The draft comes first. Review it second, then send it.',
+  },
+  {
+    domain: 'evidence',
+    scenario: 'Four people tried a new page. Three found the help link right away.',
+    question: 'What can you say from this observation?',
+    options: ['Three of the four testers found the link right away.', 'Everyone will find the help link right away.', 'The help link is easier to find than on the old page.', 'Moving the link would make it harder to find.'],
+    answer: 0,
+    explanation: 'You know what happened with these four people. A wider group or a comparison with the old page would require more evidence.',
+  },
+];
+
+const coreQuestions: readonly Question[] = [
   {
     domain: 'numbers',
     scenario: 'Last week, 40 out of 200 people who visited a page signed up. This week, 60 out of 400 signed up.',
@@ -80,12 +107,19 @@ export const aptitudeQuestions: readonly Question[] = [
   },
 ];
 
-export function publicAptitudeQuestions(): AptitudeQuestion[] {
-  return aptitudeQuestions.map(({ domain, scenario, question, options }) => ({ domain, scenario, question, options }));
+const banks = { [quickAptitudeTest.id]: quickQuestions, [coreAptitudeTest.id]: coreQuestions } satisfies Record<AptitudeTestId, readonly Question[]>;
+
+export function aptitudeQuestionCount(testId: AptitudeTestId) {
+  return banks[testId].length;
 }
 
-export function scoreAptitude(selections: readonly unknown[]): Omit<AptitudeReport, 'coaching'> | null {
-  if (selections.length !== aptitudeQuestions.length) return null;
+export function publicAptitudeQuestions(testId: AptitudeTestId): AptitudeQuestion[] {
+  return banks[testId].map(({ domain, scenario, question, options }) => ({ domain, scenario, question, options }));
+}
+
+export function scoreAptitude(testId: AptitudeTestId, selections: readonly unknown[]): Omit<AptitudeReport, 'coaching'> | null {
+  const questions = banks[testId];
+  if (selections.length !== questions.length) return null;
 
   const results = {
     numbers: { correct: 0, total: 0 },
@@ -94,7 +128,7 @@ export function scoreAptitude(selections: readonly unknown[]): Omit<AptitudeRepo
   };
   const review: AptitudeReview[] = [];
 
-  for (const [index, item] of aptitudeQuestions.entries()) {
+  for (const [index, item] of questions.entries()) {
     const choice = selections[index];
     if (typeof choice !== 'number' || !Number.isInteger(choice) || choice < 0 || choice >= item.options.length) return null;
     const score = results[item.domain];
@@ -109,9 +143,9 @@ export function scoreAptitude(selections: readonly unknown[]): Omit<AptitudeRepo
 
   return {
     version: 1,
-    testId: coreAptitudeTest.id,
+    testId,
     correct: review.filter((item) => item.correct).length,
-    total: aptitudeQuestions.length,
+    total: questions.length,
     skills: (Object.keys(aptitudeDomains) as AptitudeDomain[]).map((id) => ({
       id,
       ...results[id],

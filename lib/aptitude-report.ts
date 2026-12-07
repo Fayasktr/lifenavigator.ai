@@ -6,11 +6,26 @@ export const aptitudeDomains = {
 
 export type AptitudeDomain = keyof typeof aptitudeDomains;
 
+export const quickAptitudeTest = {
+  id: 'quick-reasoning-v1',
+  title: 'Quick reasoning',
+  href: '/aptitude/quick',
+  access: 'free',
+} as const;
+
 export const coreAptitudeTest = {
   id: 'core-reasoning-v1',
   title: 'Core reasoning',
+  href: '/aptitude/take',
   access: 'free',
 } as const;
+
+export const aptitudeTests = [quickAptitudeTest, coreAptitudeTest] as const;
+export type AptitudeTestId = (typeof aptitudeTests)[number]['id'];
+
+export function findAptitudeTest(id: unknown) {
+  return aptitudeTests.find((test) => test.id === id);
+}
 
 export type AptitudeQuestion = {
   domain: AptitudeDomain;
@@ -37,12 +52,12 @@ export type AptitudeCoaching = {
 
 export type AptitudeReport = {
   version: 1;
-  testId: typeof coreAptitudeTest.id;
+  testId: AptitudeTestId;
   correct: number;
   total: number;
   skills: AptitudeSkill[];
   review: AptitudeReview[];
-  coaching: { status: 'ready'; content: AptitudeCoaching } | { status: 'not_configured' | 'unavailable' };
+  coaching: { status: 'ready'; content: AptitudeCoaching; model?: string } | { status: 'not_configured' | 'unavailable' };
 };
 
 const domains = Object.keys(aptitudeDomains);
@@ -57,7 +72,7 @@ export function isAptitudeCoaching(value: unknown): value is AptitudeCoaching {
 export function isAptitudeReport(value: unknown): value is AptitudeReport {
   if (!value || typeof value !== 'object') return false;
   const report = value as AptitudeReport;
-  return report.version === 1 && report.testId === coreAptitudeTest.id && Number.isInteger(report.total) && report.total > 0 &&
+  return report.version === 1 && Boolean(findAptitudeTest(report.testId)) && Number.isInteger(report.total) && report.total > 0 &&
     Number.isInteger(report.correct) && report.correct >= 0 && report.correct <= report.total &&
     Array.isArray(report.skills) && report.skills.length === domains.length && report.skills.every((skill) =>
       skill && domains.includes(skill.id) && Number.isInteger(skill.total) && skill.total > 0 &&
@@ -66,5 +81,6 @@ export function isAptitudeReport(value: unknown): value is AptitudeReport {
       item && domains.includes(item.domain) && typeof item.correct === 'boolean' &&
       [item.question, item.scenario, item.selected, item.answer, item.explanation].every((field) => typeof field === 'string'),
     ) && (report.coaching?.status === 'not_configured' || report.coaching?.status === 'unavailable' ||
-      (report.coaching?.status === 'ready' && isAptitudeCoaching(report.coaching.content)));
+      (report.coaching?.status === 'ready' && isAptitudeCoaching(report.coaching.content) &&
+        (report.coaching.model === undefined || typeof report.coaching.model === 'string')));
 }

@@ -11,20 +11,34 @@ export function Roadmap() {
   const requestedTrack = useSearchParams().get('track');
   const router = useRouter();
   const leading = data.assessment ? summarizeInterests(data.assessment.answers).leading : [];
-  const id = trackIds.find((track) => track === requestedTrack) ?? leading[0] ?? 'engineering';
+  const milestones = Object.entries(data.progress ?? {});
+  const started = trackIds.filter((track) => milestones.some(([key, checked]) => checked && key.startsWith(`${track}-`)));
+  const id = trackIds.find((track) => track === requestedTrack) ?? (leading.length === 1 ? leading[0] : undefined) ?? (started.length === 1 ? started[0] : undefined);
+  const header = <div className="page-intro">
+      <div><p className="eyebrow">Your next 12 months</p><h1>Career roadmap</h1><p className="page-lead">A practical project in each phase and a portfolio piece by the end.</p></div>
+      <label className="field track-field">Career path<select value={id ?? ''} onChange={(event) => {
+        const track = trackIds.find((track) => track === event.target.value);
+        if (track) router.replace(`/roadmap?track=${track}`, { scroll: false });
+      }}>
+        <option value="" disabled>Choose a path</option>
+        {trackIds.map((id) => <option value={id} key={id}>{tracks[id].title}{leading.length === 1 && leading[0] === id ? ' · Interest match' : ''}</option>)}
+      </select></label>
+    </div>;
+
+  if (!id) return <section className="shell roadmap-page page-space">
+    {header}
+    <div className="panel result-panel">
+      <h2>Pick a career path</h2>
+      <p className="page-lead">{leading.length > 1 ? 'Your interests matched more than one path. Choose which roadmap to open.' : 'Choose a path above or take the interest assessment to find a starting point.'}</p>
+      {!data.assessment && <div className="row-actions"><Link href="/assessment" className="button button-primary">Explore your interests <ArrowRight size={17} aria-hidden /></Link></div>}
+    </div>
+  </section>;
+
   const track = tracks[id];
   const completed = track.tasks.reduce((sum, tasks, phase) => sum + tasks.filter((_, task) => data.progress?.[`${id}-${phase}-${task}`]).length, 0);
   const total = track.tasks.flat().length;
   return <section className="shell roadmap-page page-space">
-    <div className="page-intro">
-      <div><p className="eyebrow">Your next 12 months</p><h1>Career roadmap</h1><p className="page-lead">A practical project in each phase and a portfolio piece by the end.</p></div>
-      <label className="field track-field">Career path<select value={id} onChange={(event) => {
-        const track = trackIds.find((track) => track === event.target.value);
-        if (track) router.replace(`/roadmap?track=${track}`, { scroll: false });
-      }}>
-        {trackIds.map((id) => <option value={id} key={id}>{tracks[id].title}{leading.length === 1 && leading[0] === id ? ' · Interest match' : ''}</option>)}
-      </select></label>
-    </div>
+    {header}
     <div className="roadmap-banner">
       <div className="step-icon violet"><Flag size={22} aria-hidden /></div>
       <div><h2>{track.title}</h2><p>{track.project}</p>{data.assessment && <p className="pace">Your study pace · {data.assessment.pace} a week</p>}</div>

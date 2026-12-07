@@ -1,43 +1,31 @@
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, Check, Compass, Map, Navigation, ScanSearch } from 'lucide-react';
+import { ArrowDown, ArrowRight, Compass, Map } from 'lucide-react';
+import { AptitudePractice } from '@/components/aptitude-practice';
+import { publicAptitudeQuestions } from '@/lib/aptitude';
+import { quickAptitudeTest } from '@/lib/aptitude-report';
 
 const steps = [
   { icon: Compass, title: 'Explore your interests', text: 'Find out which tech tasks you’d enjoy trying.', href: '/assessment', color: 'violet' },
-  { icon: ScanSearch, title: 'Take an aptitude test', text: 'Try nine questions and review your results for free.', href: '/aptitude', color: 'blue' },
   { icon: Map, title: 'Build your roadmap', text: 'Work toward a portfolio project, one step at a time.', href: '/roadmap', color: 'peach' },
 ];
 
 export default function Home() {
+  const quickQuestions = publicAptitudeQuestions(quickAptitudeTest.id);
   return <>
     <section className="shell hero" aria-labelledby="hero-heading">
       <div className="hero-content">
         <p className="hero-label">For students and career switchers</p>
         <h1 id="hero-heading">Find a tech career <span>to try.</span></h1>
-        <p className="hero-lead">Try a free aptitude test, explore four tech careers, and plan your first portfolio project.</p>
+        <p className="hero-lead">Start with {quickQuestions.length} quick questions, then explore career paths and plan your first project.</p>
         <div className="hero-actions">
-          <Link className="button button-primary" href="/aptitude">Explore aptitude tests <ArrowRight size={18} aria-hidden /></Link>
-          <a className="text-action" href="#example-roadmap">See an example <ArrowDown size={15} aria-hidden /></a>
+          <a className="button button-primary" href="#quick-test">Try the free test <ArrowDown size={16} aria-hidden /></a>
         </div>
       </div>
-      <div className="hero-art">
-        <div className="route-art" aria-hidden="true">
-          <span className="route-orbit route-orbit-outer" />
-          <span className="route-orbit route-orbit-inner" />
-          <span className="route-marker route-marker-start" />
-          <span className="route-marker route-marker-middle" />
-          <span className="route-dial"><Navigation size={38} strokeWidth={1.6} /></span>
-        </div>
-        <aside className="hero-caption" id="example-roadmap" aria-label="Example roadmap" tabIndex={-1}>
-          <p className="caption-label">Example roadmap</p>
-          <h2>Data analytics</h2>
-          <p><Check size={15} aria-hidden /> Clean a public dataset</p>
-          <p><Check size={15} aria-hidden /> Build an analysis dashboard</p>
-        </aside>
-      </div>
+      <AptitudePractice testId={quickAptitudeTest.id} questions={quickQuestions} embedded />
     </section>
     <section className="steps" id="how-it-works" aria-labelledby="steps-title">
       <div className="shell">
-        <h2 id="steps-title">Choose a next step</h2>
+        <h2 id="steps-title">Explore a career path</h2>
         <div className="steps-grid">
           {steps.map(({ icon: Icon, title, text, href, color }) => <Link href={href} className="step-card" key={href}>
             <div className={`step-icon ${color}`}><Icon size={22} aria-hidden /></div>

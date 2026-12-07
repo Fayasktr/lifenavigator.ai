@@ -2,19 +2,19 @@ import 'server-only';
 
 import { aptitudeDomains, isAptitudeCoaching, type AptitudeCoaching, type AptitudeReport } from './aptitude-report';
 
-const instructions = `You are a practice coach for LifeNavigator. The app has already scored a nine-question exercise with an answer key. Use the supplied counts and explanations as your only evidence about this attempt. Do not recalculate or change scores. In the summary, describe this attempt in one plain sentence. For each domain, give one specific exercise the learner could do in about five minutes. For domains with missed items, target a method described in those explanations. For a fully correct domain, suggest a small transfer exercise. Avoid guessing why a learner missed an item. Avoid personality labels, rankings, job or education predictions, diagnoses, and claims of general aptitude. Do not add links, markdown, scores, or personal information. Keep each field under 240 characters.`;
+const instructions = `You are a practice coach for LifeNavigator. The app has scored a short exercise with an answer key. Use the supplied counts and explanations as your only evidence about this attempt. Do not recalculate or change scores. In the summary, describe this attempt in one plain sentence. For each domain, give one specific exercise the learner could do in about five minutes. For domains with missed items, target a method described in those explanations. For a fully correct domain, suggest a small transfer exercise. A domain with one question supports only item-level feedback. Avoid guessing why a learner missed an item. Avoid personality labels, rankings, job or education predictions, diagnoses, and claims of general aptitude. Do not add links, markdown, scores, or personal information. Keep each field under 240 characters.`;
 
 type ScoredReport = Omit<AptitudeReport, 'coaching'>;
 const cache = new Map<string, Promise<AptitudeCoaching | null>>();
 let quota = { window: -1, used: 0 };
 
-async function requestCoaching(key: string, report: ScoredReport): Promise<AptitudeCoaching | null> {
+async function requestCoaching(key: string, model: string, report: ScoredReport): Promise<AptitudeCoaching | null> {
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: process.env.OPENAI_FEEDBACK_MODEL?.trim() || 'gpt-6-luna',
+        model,
         instructions,
         reasoning: { effort: 'none' },
         input: JSON.stringify({
@@ -57,19 +57,20 @@ export async function generateAptitudeCoaching(report: ScoredReport): Promise<Ap
   if (!key) return { status: 'not_configured' };
 
   // A pattern has one bit per question. Requests with the same misses use the same evidence and share a model call.
-  const pattern = report.review.map((item) => item.correct ? '1' : '0').join('');
+  const model = process.env.OPENAI_FEEDBACK_MODEL?.trim() || 'gpt-6-luna';
+  const pattern = `${report.testId}:${report.review.map((item) => item.correct ? '1' : '0').join('')}`;
   let pending = cache.get(pattern);
   if (!pending) {
     const window = Math.floor(Date.now() / 60_000);
     if (window !== quota.window) quota = { window, used: 0 };
     if (quota.used >= 12) return { status: 'unavailable' };
     quota.used++;
-    pending = requestCoaching(key, report);
+    pending = requestCoaching(key, model, report);
     cache.set(pattern, pending);
   }
 
   const content = await pending;
-  if (content) return { status: 'ready', content };
+  if (content) return { status: 'ready', content, model };
   if (cache.get(pattern) === pending) cache.delete(pattern);
   return { status: 'unavailable' };
 }

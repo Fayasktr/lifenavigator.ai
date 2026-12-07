@@ -1,6 +1,6 @@
 import { scoreAptitude } from '@/lib/aptitude';
 import { generateAptitudeCoaching } from '@/lib/aptitude-coaching';
-import { coreAptitudeTest } from '@/lib/aptitude-report';
+import { findAptitudeTest } from '@/lib/aptitude-report';
 
 export const runtime = 'nodejs';
 
@@ -25,7 +25,8 @@ export async function POST(request: Request) {
     payload = null;
   }
 
-  const result = payload?.testId === coreAptitudeTest.id && Array.isArray(payload.answers) ? scoreAptitude(payload.answers) : null;
+  const test = findAptitudeTest(payload?.testId);
+  const result = test && Array.isArray(payload?.answers) ? scoreAptitude(test.id, payload.answers) : null;
   if (!result) return reply({ error: { code: 'invalid_attempt', message: 'Choose one answer for every question, then try again.' } }, 400);
 
   return reply({ report: { ...result, coaching: await generateAptitudeCoaching(result) } });

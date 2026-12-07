@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleDot } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { aptitudeDomains, coreAptitudeTest, type AptitudeReport } from '@/lib/aptitude-report';
+import { aptitudeDomains, coreAptitudeTest, findAptitudeTest, quickAptitudeTest, type AptitudeReport } from '@/lib/aptitude-report';
 import { readAptitudeReport } from '@/lib/aptitude-storage';
 
 export function LatestAptitudeLink() {
@@ -20,26 +20,27 @@ export function AptitudeResults() {
     <h1>Aptitude results</h1>
     {report === undefined ? <p className="page-lead" role="status">Loading your results…</p> : <>
       <p className="page-lead">Complete the free test to see your score and answer review.</p>
-      <div className="row-actions"><Link href="/aptitude/take" className="button button-primary">Start free test <ArrowRight size={18} aria-hidden /></Link></div>
+      <div className="row-actions"><Link href={quickAptitudeTest.href} className="button button-primary">Start quick test <ArrowRight size={18} aria-hidden /></Link></div>
     </>}
   </section>;
 
-  const coaching = report.coaching.status === 'ready' ? report.coaching.content : null;
+  const test = findAptitudeTest(report.testId) ?? quickAptitudeTest;
+  const coaching = report.coaching.status === 'ready' ? report.coaching : null;
   return <section className="shell narrow page-space">
     <Link href="/aptitude" className="text-action test-back"><ArrowLeft size={15} aria-hidden /> Aptitude tests</Link>
-    <p className="eyebrow">{coreAptitudeTest.title}</p>
+    <p className="eyebrow">{test.title}</p>
     <h1>Aptitude results</h1>
     <div className="result-overview panel">
       <p className="result-score"><strong>{report.correct}</strong><span> / {report.total} correct</span></p>
-      <p className="muted">Your score reflects this test.</p>
-      {coaching && <p className="result-summary">{coaching.summary}</p>}
+      <p className="muted">Your score reflects the questions in this attempt.</p>
+      {coaching && <><p className="result-summary">{coaching.content.summary}</p>{coaching.model && <p className="muted">AI coaching by {coaching.model}</p>}</>}
     </div>
-    <h2 className="result-subheading">Skill breakdown</h2>
+    <h2 className="result-subheading">Answers by topic</h2>
     <div className="skill-results">
       {report.skills.map((skill) => <section className="skill-result" key={skill.id}>
         <div><h3>{aptitudeDomains[skill.id]}</h3><strong>{skill.correct}/{skill.total}</strong></div>
         <progress className="progress" aria-label={`${aptitudeDomains[skill.id]} score`} value={skill.correct} max={skill.total} />
-        {coaching && <p>{coaching.nextSteps[skill.id]}</p>}
+        {coaching && <p>{coaching.content.nextSteps[skill.id]}</p>}
       </section>)}
     </div>
     {report.coaching.status === 'unavailable' && <p className="muted">Personalized coaching is temporarily unavailable.</p>}
@@ -55,6 +56,9 @@ export function AptitudeResults() {
         </div>
       </details>)}
     </div>
-    <div className="row-actions"><Link href="/aptitude/take" className="button button-outline">Take the test again</Link></div>
+    <div className="row-actions">
+      {test.id === quickAptitudeTest.id && <Link href={coreAptitudeTest.href} className="button button-primary">Try the full test <ArrowRight size={18} aria-hidden /></Link>}
+      <Link href={test.href} className="button button-outline">Retake this test</Link>
+    </div>
   </section>;
 }

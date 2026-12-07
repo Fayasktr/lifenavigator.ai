@@ -17,7 +17,7 @@ The assessment asks which activities you would enjoy and recommends roadmaps fro
 
 ## Aptitude practice
 
-The free [aptitude section](https://lifenavigator-next.vercel.app/aptitude) is open without an account. Core reasoning uses nine original questions across numbers, logic, and evidence. The server grades each attempt and returns its score and answer review. The result is available in the same browser through **View latest results**. Test access is defined per test, with Core reasoning set to free.
+The free [aptitude section](https://lifenavigator-next.vercel.app/aptitude) is open without an account. Quick reasoning is a three-question starter test also available on the homepage. Core reasoning uses nine longer questions across numbers, logic, and evidence. The server grades each attempt and returns its score and answer review. The latest result is available in the same browser through **View latest results**.
 
 For live coaching, add `OPENAI_API_KEY` as a **Production secret** in the Vercel project and redeploy. Use ignored `.env.local` for local testing. The server defaults to `gpt-6-luna` and accepts an optional `OPENAI_FEEDBACK_MODEL` override. The Responses API receives skill counts and explanations for missed questions. The server validates the structured response before displaying it. A missing key, timeout, or provider error leaves the score and answer review available. Equivalent patterns share a model call within an instance, and new calls are capped per warm instance. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
 
@@ -41,7 +41,3 @@ To reproduce the production Firebase configuration for another environment:
 Production runs at [lifenavigator-next.vercel.app](https://lifenavigator-next.vercel.app/). GitHub Actions installs the locked dependencies, type-checks the app, and runs a production build on pull requests to `main` and pushes to `main`.
 
 The Vercel Git integration builds the repository root and deploys `main` to production. Vercel creates preview deployments for other branches. The Firebase variables and authorized hostname are configured for production. [Source repository](https://github.com/Fayasktr/lifenavigator.ai) · [GitHub Actions runs](https://github.com/Fayasktr/lifenavigator.ai/actions) · [Vercel project](https://vercel.com/fayas-kps-projects/lifenavigator-next)
-
-## Artwork
-
-The homepage uses a CSS route illustration and the LifeNavigator compass mark.
