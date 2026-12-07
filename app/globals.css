@@ -104,6 +104,10 @@ h1[tabindex]:focus, .quiz-question[tabindex]:focus { outline: none; }
 .choices { min-width: 0; display: grid; gap: 9px; border: 0; padding: 0; margin: 21px 0 0; }
 .choice, .task { display: flex; align-items: center; gap: 10px; position: relative; cursor: pointer; }
 .choice { min-height: 50px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; font-size: .9rem; }
+.career-area { justify-content: space-between; text-align: left; color: inherit; padding: 14px; }
+.career-area strong { display: block; margin-bottom: 3px; }
+.career-area span span { color: var(--muted); }
+.career-area svg { flex: none; }
 .choice:hover { border-color: var(--line-strong); }
 .choice.selected { border-color: #618eb4; background: #eaf4fb; }
 .choice:focus-within, .task:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }

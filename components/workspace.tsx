@@ -19,7 +19,7 @@ function readWorkspace(value: unknown): Workspace {
   if (typeof record.mentorNotes === 'string') safe.mentorNotes = record.mentorNotes.slice(0, 1500);
   if (record.progress && typeof record.progress === 'object') {
     safe.progress = Object.fromEntries(Object.entries(record.progress).filter(([key, checked]) =>
-      /^(engineering|design|data|product)-[0-3]-[01]$/.test(key) && typeof checked === 'boolean',
+      /^(engineering|design|data|product|medicine|law|ips)-[0-3]-[01]$/.test(key) && typeof checked === 'boolean',
     ));
   }
   return safe;

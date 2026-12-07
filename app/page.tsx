@@ -5,8 +5,8 @@ import { publicAptitudeQuestions } from '@/lib/aptitude';
 import { quickAptitudeTest } from '@/lib/aptitude-report';
 
 const steps = [
-  { icon: Compass, title: 'Explore your interests', text: 'Find out which tech tasks you’d enjoy trying.', href: '/assessment', color: 'violet' },
-  { icon: Map, title: 'Build your roadmap', text: 'Work toward a portfolio project, one step at a time.', href: '/roadmap', color: 'peach' },
+  { icon: Compass, title: 'Explore your interests', text: 'Compare work in tech, medicine, law, or the Indian Police Service.', href: '/assessment', color: 'violet' },
+  { icon: Map, title: 'Build your roadmap', text: 'Turn a career interest into a plan you can try.', href: '/roadmap', color: 'peach' },
 ];
 
 export default function Home() {
@@ -15,8 +15,8 @@ export default function Home() {
     <section className="shell hero" aria-labelledby="hero-heading">
       <div className="hero-content">
         <p className="hero-label">For students and career switchers</p>
-        <h1 id="hero-heading">Find a tech career <span>to try.</span></h1>
-        <p className="hero-lead">Start with {quickQuestions.length} quick questions, then explore career paths and plan your first project.</p>
+        <h1 id="hero-heading">Find a career <span>to explore.</span></h1>
+        <p className="hero-lead">Try {quickQuestions.length} quick reasoning questions, or compare career paths based on the work you enjoy.</p>
         <div className="hero-actions">
           <a className="button button-primary" href="#quick-test">Try the free test <ArrowDown size={16} aria-hidden /></a>
         </div>

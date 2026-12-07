@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, Flag, LockKeyhole, MoveUpRight } from 'lucide-react';
-import { phases, resolveRoadmapTrack, summarizeInterests, trackIds, tracks } from '@/lib/career';
+import { beyondTechPhases, phases, resolveRoadmapTrack, summarizeInterests, trackIds, tracks } from '@/lib/career';
 import { useWorkspace } from '@/components/workspace';
 
 export function Roadmap() {
@@ -12,8 +12,10 @@ export function Roadmap() {
   const router = useRouter();
   const leading = data.assessment ? summarizeInterests(data.assessment.answers).leading : [];
   const id = resolveRoadmapTrack(requestedTrack, leading, data.progress);
+  const track = id ? tracks[id] : undefined;
+  const topicPhases = track?.source ? beyondTechPhases : phases;
   const header = <div className="page-intro">
-      <div><p className="eyebrow">Your next 12 months</p><h1>Career roadmap</h1><p className="page-lead">A practical project in each phase and a portfolio piece by the end.</p></div>
+      <div><h1>Career roadmap</h1><p className="page-lead">Explore a path one step at a time.</p></div>
       <label className="field track-field">Career path<select value={id ?? ''} onChange={(event) => {
         const track = trackIds.find((track) => track === event.target.value);
         if (track) router.replace(`/roadmap?track=${track}`, { scroll: false });
@@ -23,7 +25,7 @@ export function Roadmap() {
       </select></label>
     </div>;
 
-  if (!id) return <section className="shell roadmap-page page-space">
+  if (!id || !track) return <section className="shell roadmap-page page-space">
     {header}
     <div className="panel result-panel">
       <h2>Pick a career path</h2>
@@ -32,19 +34,21 @@ export function Roadmap() {
     </div>
   </section>;
 
-  const track = tracks[id];
   const completed = track.tasks.reduce((sum, tasks, phase) => sum + tasks.filter((_, task) => data.progress?.[`${id}-${phase}-${task}`]).length, 0);
   const total = track.tasks.flat().length;
   return <section className="shell roadmap-page page-space">
     {header}
     <div className="roadmap-banner">
       <div className="step-icon violet"><Flag size={22} aria-hidden /></div>
-      <div><h2>{track.title}</h2><p>{track.project}</p>{data.assessment && <p className="pace">Your study pace · {data.assessment.pace} a week</p>}</div>
+      <div><h2>{track.title}</h2><p>{track.project}</p>
+        {track.source && <p><a className="text-action" href={track.source.href}>{track.source.label} <MoveUpRight size={15} aria-hidden /></a></p>}
+        {data.assessment && <p className="pace">Your study pace · {data.assessment.pace} a week</p>}
+      </div>
     </div>
     <div className="progress-label"><span>Your progress</span><span>{completed} of {total} milestones</span></div>
     <progress className="progress" aria-label="Roadmap progress" value={completed} max={total} />
     <div className="roadmap-grid">
-      {phases.map((phase, phaseIndex) => <section className="panel phase" key={phase.title}>
+      {topicPhases.map((phase, phaseIndex) => <section className="panel phase" key={phase.title}>
         <p className="eyebrow">{phase.months}</p><h2>{phase.title}</h2>
         {track.tasks[phaseIndex].map((label, taskIndex) => {
           const key = `${id}-${phaseIndex}-${taskIndex}`;

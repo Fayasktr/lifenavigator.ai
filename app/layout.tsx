@@ -7,8 +7,8 @@ import { Brand, Header } from '@/components/header';
 import { WorkspaceProvider } from '@/components/workspace';
 
 export const metadata: Metadata = {
-  title: { default: 'LifeNavigator — Find a tech career to try', template: '%s | LifeNavigator' },
-  description: 'Explore four tech career paths, practice reasoning skills, and build a roadmap toward a portfolio project.',
+  title: { default: 'LifeNavigator — Find a career to explore', template: '%s | LifeNavigator' },
+  description: 'Explore paths in technology, medicine, law, and the Indian Police Service. Practice reasoning skills and plan your next step.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

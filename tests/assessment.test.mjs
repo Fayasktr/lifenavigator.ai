@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
-import { isAssessment, paces, questions, resolveRoadmapTrack, summarizeInterests, trackIds } from '../lib/career.ts';
 import { coreAptitudeTest, quickAptitudeTest } from '../lib/aptitude-report.ts';
 
 // Next resolves extensionless TypeScript imports. Mirror that for the aptitude bank under Node.
 const hook = registerHooks({
   resolve(specifier, context, nextResolve) {
-    return nextResolve(specifier === './aptitude-report' ? './aptitude-report.ts' : specifier, context);
+    const sourceImports = ['./aptitude-report', './careers-beyond-tech'];
+    return nextResolve(sourceImports.includes(specifier) ? `${specifier}.ts` : specifier, context);
   },
 });
 const { publicAptitudeQuestions, scoreAptitude } = await import('../lib/aptitude.ts');
+const {
+  assessmentArea, assessmentQuestion, assessmentQuestionCount,
+  isAssessment, paces, resolveRoadmapTrack, summarizeInterests, trackIds, tracks,
+} = await import('../lib/career.ts');
 hook.deregister();
 
 const answerKeys = {
@@ -27,6 +31,8 @@ const answerKeys = {
     'Can you show where the current process slows you down and how we should measure improvement?',
   ],
 };
+
+const emptyCounts = { engineering: 0, design: 0, data: 0, product: 0, medicine: 0, law: 0, ips: 0 };
 
 function assertAptitude(testId, selected, expectedCounts, missed) {
   const items = publicAptitudeQuestions(testId);
@@ -49,12 +55,13 @@ test('engineering leads and both aptitude attempts are fully correct', () => {
   for (const pace of paces) assert.ok(isAssessment({ answers, pace }));
   const interests = summarizeInterests(answers);
   assert.deepEqual(interests, {
-    leading: ['engineering'], close: [], counts: { engineering: 6, design: 0, data: 1, product: 1 },
+    leading: ['engineering'], close: [], counts: { ...emptyCounts, engineering: 6, data: 1, product: 1 },
   });
   assert.equal(resolveRoadmapTrack(null, []), undefined);
   assert.equal(resolveRoadmapTrack(null, interests.leading), 'engineering');
   for (const track of trackIds) {
-    assert.deepEqual(summarizeInterests(questions.map(() => track)).leading, [track]);
+    const answers = Array(assessmentQuestionCount).fill(track);
+    assert.deepEqual(summarizeInterests(answers).leading, [track]);
   }
   assertAptitude(quickAptitudeTest.id, [1, 2, 0], { numbers: 1, logic: 1, evidence: 1 }, []);
   assertAptitude(coreAptitudeTest.id, [1, 3, 0, 2, 1, 2, 0, 3, 1], { numbers: 3, logic: 3, evidence: 3 }, []);
@@ -64,7 +71,7 @@ test('data leads by one pick and the aptitude report isolates the missed topic',
   const answers = ['data', 'design', 'data', 'design', 'product', 'data', 'design', 'data'];
   const interests = summarizeInterests(answers);
   assert.deepEqual(interests, {
-    leading: ['data'], close: ['design'], counts: { engineering: 0, design: 3, data: 4, product: 1 },
+    leading: ['data'], close: ['design'], counts: { ...emptyCounts, design: 3, data: 4, product: 1 },
   });
   assert.equal(resolveRoadmapTrack('invalid', interests.leading, { 'engineering-0-0': true }), 'data');
   assert.equal(resolveRoadmapTrack('design', interests.leading), 'design');
@@ -76,7 +83,7 @@ test('design and product tie even when both aptitude attempts score zero', () =>
   const answers = ['design', 'product', 'design', 'product', 'design', 'product', 'design', 'product'];
   const interests = summarizeInterests(answers);
   assert.deepEqual(interests, {
-    leading: ['design', 'product'], close: [], counts: { engineering: 0, design: 4, data: 0, product: 4 },
+    leading: ['design', 'product'], close: [], counts: { ...emptyCounts, design: 4, product: 4 },
   });
   const previousProgress = { 'engineering-0-0': true };
   assert.equal(resolveRoadmapTrack(null, [], previousProgress), 'engineering');
@@ -86,4 +93,39 @@ test('design and product tie even when both aptitude attempts score zero', () =>
   assertAptitude(coreAptitudeTest.id, [0, 0, 1, 0, 0, 0, 1, 0, 0], { numbers: 0, logic: 0, evidence: 0 }, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.equal(scoreAptitude(quickAptitudeTest.id, [1, 2]), null);
   assert.equal(scoreAptitude(quickAptitudeTest.id, [1, 2, 4]), null);
+});
+
+const beyondTechProfiles = [
+  { name: 'doctor', expected: 'medicine', picks: ['medicine', 'medicine', 'medicine', 'medicine', 'law', 'medicine', 'ips', 'medicine'], count: 6 },
+  { name: 'lawyer', expected: 'law', picks: ['law', 'law', 'law', 'law', 'law', 'law', 'ips', 'law'], count: 7 },
+  { name: 'IPS officer', expected: 'ips', picks: ['ips', 'ips', 'ips', 'ips', 'law', 'law', 'ips', 'medicine'], count: 5 },
+];
+
+for (const { name, expected, picks, count } of beyondTechProfiles) {
+  test(`a prospective ${name} gets a result and roadmap for their chosen activities`, () => {
+    assert.equal(assessmentArea(picks), 'public');
+    assert.ok(isAssessment({ answers: picks, pace: '4–6 hours' }));
+    for (const [index, pick] of picks.entries()) {
+      const { choices } = assessmentQuestion('public', index);
+      assert.deepEqual(choices.map(({ value }) => value).sort(), ['ips', 'law', 'medicine']);
+      assert.ok(choices.find(({ value }) => value === pick)?.label);
+    }
+    const { leading, counts } = summarizeInterests(picks);
+    assert.deepEqual(leading, [expected]);
+    assert.equal(counts[expected], count);
+    assert.equal(resolveRoadmapTrack(null, leading, { 'engineering-0-0': true }), expected);
+    assert.equal(tracks[expected].tasks.flat().length, 8);
+    assert.match(tracks[expected].source.href, /^https:\/\//);
+  });
+}
+
+test('different questionnaires stay separate and tied paths stay selectable', () => {
+  const tied = ['law', 'ips', 'law', 'ips', 'law', 'ips', 'law', 'ips'];
+  assert.ok(isAssessment({ answers: tied, pace: '2–3 hours' }));
+  assert.ok(!isAssessment({ answers: ['engineering', ...tied.slice(1)], pace: '2–3 hours' }));
+  assert.ok(!isAssessment({ answers: [...tied.slice(1), 'design'], pace: '2–3 hours' }));
+  const { leading } = summarizeInterests(tied);
+  assert.deepEqual(leading, ['law', 'ips']);
+  assert.equal(resolveRoadmapTrack(null, leading, { 'medicine-0-0': true }), undefined);
+  assert.equal(resolveRoadmapTrack('ips', leading), 'ips');
 });

@@ -1,7 +1,19 @@
-export const trackIds = ['engineering', 'design', 'data', 'product'] as const;
+import { beyondTechQuestions, beyondTechTrackIds, beyondTechTracks } from './careers-beyond-tech';
+
+const techTrackIds = ['engineering', 'design', 'data', 'product'] as const;
+type TechTrackId = (typeof techTrackIds)[number];
+export const trackIds = [...techTrackIds, ...beyondTechTrackIds] as const;
 export type TrackId = (typeof trackIds)[number];
 
-export const tracks = {
+type Track = {
+  title: string;
+  summary: string;
+  project: string;
+  tasks: readonly (readonly string[])[];
+  source?: { label: string; href: string };
+};
+
+export const tracks: Record<TrackId, Track> = {
   engineering: {
     title: 'Software engineering',
     summary: 'Build useful software, reason through technical trade-offs, and ship work people can try.',
@@ -46,9 +58,12 @@ export const tracks = {
       ['Publish your product case study', 'Practice a product interview and apply to five roles'],
     ],
   },
-} satisfies Record<TrackId, { title: string; summary: string; project: string; tasks: string[][] }>;
+  ...beyondTechTracks,
+};
 
-export const questions: { title: string; options: Record<TrackId, string> }[] = [
+type InterestQuestion<T extends TrackId> = { title: string; options: Record<T, string> };
+
+const techQuestions: readonly InterestQuestion<TechTrackId>[] = [
   {
     title: 'A library wants to offer online room bookings. Which task appeals to you?',
     options: {
@@ -127,6 +142,46 @@ export const paces = ['2–3 hours', '4–6 hours', '7+ hours'] as const;
 export type Pace = (typeof paces)[number];
 export type Assessment = { answers: TrackId[]; pace: Pace };
 
+export const careerAreas = {
+  technology: { title: 'Technology', description: 'Software engineering, product design, data analytics, and product management.' },
+  public: { title: 'Medicine, law, and IPS', description: 'Explore work in medicine, legal practice, and the Indian Police Service.' },
+} as const;
+
+export type CareerArea = keyof typeof careerAreas;
+export const assessmentQuestionCount = techQuestions.length;
+
+export function isCareerArea(value: unknown): value is CareerArea {
+  return value === 'technology' || value === 'public';
+}
+
+export function assessmentArea(answers: readonly TrackId[]): CareerArea {
+  return techTrackIds.some((id) => id === answers[0]) ? 'technology' : 'public';
+}
+
+export function isAssessmentAnswer(value: unknown, area: CareerArea): value is TrackId {
+  const ids = area === 'technology' ? techTrackIds : beyondTechTrackIds;
+  return ids.some((id) => id === value);
+}
+
+function orderQuestion<T extends TrackId>(
+  questions: readonly InterestQuestion<T>[], ids: readonly T[], index: number,
+) {
+  const question = questions[index];
+  return {
+    title: question.title,
+    choices: ids.map((_, position) => {
+      const id = ids[(position + index) % ids.length];
+      return { value: id, label: question.options[id] };
+    }),
+  };
+}
+
+export function assessmentQuestion(area: CareerArea, index: number) {
+  return area === 'technology'
+    ? orderQuestion(techQuestions, techTrackIds, index)
+    : orderQuestion(beyondTechQuestions, beyondTechTrackIds, index);
+}
+
 export const phases = [
   { title: 'Build the basics', months: 'Months 1–3' },
   { title: 'Make something real', months: 'Months 4–6' },
@@ -134,8 +189,15 @@ export const phases = [
   { title: 'Show your work', months: 'Months 10–12' },
 ];
 
+export const beyondTechPhases = [
+  { title: 'Learn about the role', months: 'Step 1' },
+  { title: 'Try a sample activity', months: 'Step 2' },
+  { title: 'Get a first-hand view', months: 'Step 3' },
+  { title: 'Plan your next step', months: 'Step 4' },
+];
+
 export function summarizeInterests(answers: readonly TrackId[]) {
-  const counts: Record<TrackId, number> = { engineering: 0, design: 0, data: 0, product: 0 };
+  const counts: Record<TrackId, number> = { engineering: 0, design: 0, data: 0, product: 0, medicine: 0, law: 0, ips: 0 };
   for (const answer of answers) counts[answer]++;
   const highest = Math.max(...Object.values(counts));
   return {
@@ -167,6 +229,7 @@ export function resolveRoadmapTrack(
 export function isAssessment(value: unknown): value is Assessment {
   if (!value || typeof value !== 'object') return false;
   const { answers, pace } = value as Assessment;
-  return Array.isArray(answers) && answers.length === questions.length &&
-    answers.every((answer) => trackIds.includes(answer)) && paces.includes(pace);
+  if (!Array.isArray(answers) || answers.length !== assessmentQuestionCount || !paces.includes(pace)) return false;
+  const area = assessmentArea(answers);
+  return answers.every((answer) => isAssessmentAnswer(answer, area));
 }

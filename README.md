@@ -1,6 +1,6 @@
 # LifeNavigator
 
-A Next.js career planner with a guided interest assessment, short aptitude practice, four career paths, a 12-month roadmap, milestone tracking, and private mentor conversation notes.
+A Next.js career planner with a guided interest assessment, short aptitude practice, career roadmaps, milestone tracking, and private mentor conversation notes.
 
 ## Run locally
 
@@ -13,13 +13,26 @@ npm.cmd run dev
 
 Open [localhost:3000](http://localhost:3000). The landing page works without Firebase configuration. Set up the Firebase Web SDK variables below to use Google sign-in and the workspace locally.
 
-The assessment asks which activities you would enjoy and recommends roadmaps from four career paths. It shows ties and close results and asks for your preferred study pace separately. See the [career assessment skill](.agents/skills/career-assessment/SKILL.md) for the design and scoring approach.
+Choose the technology assessment to compare four tech roles, or compare medicine, law, and the Indian Police Service in India. The assessment counts the activities you choose, shows ties and close results, and uses your study pace separately. The results suggest paths to explore. See the [career assessment skill](.agents/skills/career-assessment/SKILL.md) for the design and scoring approach.
 
 ## Aptitude practice
 
 The free [aptitude section](https://lifenavigator-next.vercel.app/aptitude) is open without an account. Quick reasoning is a three-question starter test also available on the homepage. Core reasoning uses nine longer questions across numbers, logic, and evidence. The server grades each attempt and returns its score and answer review. The latest result is available in the same browser through **View latest results**.
 
-For live coaching, add `OPENAI_API_KEY` as a **Production secret** in the Vercel project and redeploy. Use ignored `.env.local` for local testing. The server defaults to `gpt-6-luna` and accepts an optional `OPENAI_FEEDBACK_MODEL` override. The Responses API receives skill counts and explanations for missed questions. The server validates the structured response before displaying it. A missing key, timeout, or provider error leaves the score and answer review available. Equivalent patterns share a model call within an instance, and new calls are capped per warm instance. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+The OpenAI Responses API powers optional aptitude coaching. It receives skill counts and explanations for missed questions, and the server validates the structured response before displaying it. A missing key, timeout, or provider error leaves the score and answer review available. Equivalent patterns share a model call within an instance, and new calls are capped per warm instance. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+
+## Environment variables
+
+Set these in the [Vercel project settings](https://vercel.com/fayas-kps-projects/lifenavigator-next/settings/environment-variables). Vercel applies them on the next deployment. For local testing, copy `.env.example` to the ignored `.env.local` file.
+
+| Variable | Value and purpose |
+| --- | --- |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Firebase web app API key from Project settings |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Firebase Auth domain, `lifenav-d3cb9.firebaseapp.com` in production |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Firebase project ID, `lifenav-d3cb9` in production |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web app ID from Project settings |
+| `OPENAI_API_KEY` | Server-only OpenAI API project key. Use a Vercel Production secret to enable aptitude coaching. |
+| `OPENAI_FEEDBACK_MODEL` | Optional server-side model override. Defaults to `gpt-6-luna`. |
 
 ## Database choice
 
@@ -38,6 +51,6 @@ To reproduce the production Firebase configuration for another environment:
 
 ## GitHub checks and Vercel deployments
 
-Production runs at [lifenavigator-next.vercel.app](https://lifenavigator-next.vercel.app/). GitHub Actions installs the locked dependencies, type-checks the app, and runs a production build on pull requests to `main` and pushes to `main`.
+Production runs at [lifenavigator-next.vercel.app](https://lifenavigator-next.vercel.app/). GitHub Actions installs the locked dependencies, runs the assessment tests with `npm test`, type-checks the app, and runs a production build on pull requests to `main` and pushes to `main`.
 
 The Vercel Git integration builds the repository root and deploys `main` to production. Vercel creates preview deployments for other branches. The Firebase variables and authorized hostname are configured for production. [Source repository](https://github.com/Fayasktr/lifenavigator.ai) · [GitHub Actions runs](https://github.com/Fayasktr/lifenavigator.ai/actions) · [Vercel project](https://vercel.com/fayas-kps-projects/lifenavigator-next)

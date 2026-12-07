@@ -4,7 +4,7 @@
 
 - LifeNavigator helps students and career switchers identify a direction and turn it into manageable work. The product flow is assessment, result, roadmap, and mentor conversation prep.
 - Keep navigation shallow and prefer one primary action per screen. Use short, concrete labels. Keep reading surfaces light and reserve gloss for primary actions, artwork, and navigation accents.
-- Assessment results are interest-based recommendations. Keep job outcomes, credentials, and mentor availability factual. Mentor prep currently stores questions and notes. A real scheduling feature needs a verified mentor roster and a booking provider.
+- Assessment results are interest-based recommendations within the chosen area. Technology has four paths. The other questionnaire compares medicine, law, and the Indian Police Service in India. Keep job outcomes, credentials, and mentor availability factual. Mentor prep currently stores questions and notes. A real scheduling feature needs a verified mentor roster and a booking provider.
 - Use `.agents/skills/career-assessment/SKILL.md` for questionnaire, scoring, and result-copy changes.
 - Keep aptitude practice separate from interest scoring. Use original scenarios with one defensible answer and an explanation. Report raw practice counts and avoid predictions about hiring, aptitude outside the tested set, or career fit.
 
@@ -23,7 +23,7 @@
 - The app stores each signed-in user's workspace at `lifenavigatorV2Users/{uid}`. Keep reads and writes owner-only. Update Firestore rules alongside any document shape change and verify applicable wildcard rules on the shared project.
 - Google sign-in is required for the assessment, roadmap, and mentor notes. Workspace progress is saved to Firestore. Keep temporary questionnaire drafts scoped to the current Firebase UID, and clear the draft after Firestore acknowledges the result.
 - The free aptitude test is public. The server returns deterministic scores and review from submitted answers. Keep coaching separate from scoring and send only structured exercise evidence to OpenAI. The latest aptitude report is stored in the current browser.
-- Only standard Firebase Web SDK config belongs in `NEXT_PUBLIC_*`. Keep Gemini credentials, deployment tokens, service-account files, and user data out of the repository and browser build.
+- Only standard Firebase Web SDK config belongs in `NEXT_PUBLIC_*`. Keep OpenAI credentials, deployment tokens, service-account files, and user data out of the repository and browser build.
 - In the shared Firebase project, merge rule changes into the existing rule set and retain its other matches. Production deployments should use a stable Vercel domain on the Firebase Auth authorized-domain list.
 - Push changes through GitHub. Vercel deploys the `main` branch to production. Authenticated preview work requires Firebase configuration for an approved preview domain.
 
