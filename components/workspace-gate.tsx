@@ -18,7 +18,11 @@ export function GoogleSignIn() {
   </div>;
 }
 
-export function WorkspaceGate({ children }: { children: ReactNode }) {
+export function WorkspaceGate({ children, title = 'Sign in to continue', description = 'Use Google to save your assessment, roadmap, and mentor notes to your account.' }: {
+  children: ReactNode;
+  title?: string;
+  description?: string;
+}) {
   const { ready, user, sync, message } = useWorkspace();
   if (ready && user && sync !== 'loading' && sync !== 'error') {
     return <Fragment key={user.uid}>{children}</Fragment>;
@@ -31,8 +35,8 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
         <h1 className="spaced-heading">Workspace unavailable</h1>
         <button type="button" className="button button-outline" onClick={() => window.location.reload()}>Reload workspace</button>
       </> : <>
-        <h1 className="spaced-heading">Sign in to continue</h1>
-        <p className="page-lead">Use Google to save your assessment, roadmap, and mentor notes to your account.</p>
+        <h1 className="spaced-heading">{title}</h1>
+        <p className="page-lead">{description}</p>
         <GoogleSignIn />
       </>}
       {message && <p className="muted" role="status">{message}</p>}

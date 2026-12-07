@@ -3,15 +3,17 @@
 ## Product
 
 - LifeNavigator helps students and career switchers identify a direction and turn it into manageable work. The product flow is assessment, result, roadmap, and mentor conversation prep.
-- Keep navigation shallow and prefer one primary action per screen. Use short, concrete labels. Keep the dark reading surfaces high contrast and reserve gloss for primary actions, artwork, and navigation accents.
+- Keep navigation shallow and prefer one primary action per screen. Use short, concrete labels. Keep reading surfaces light and reserve gloss for primary actions, artwork, and navigation accents.
 - Assessment results are interest-based recommendations. Keep job outcomes, credentials, and mentor availability factual. Mentor prep currently stores questions and notes. A real scheduling feature needs a verified mentor roster and a booking provider.
 - Use `.agents/skills/career-assessment/SKILL.md` for questionnaire, scoring, and result-copy changes.
+- Keep aptitude practice separate from interest scoring. Use original scenarios with one defensible answer and an explanation. Report raw practice counts and avoid predictions about hiring, aptitude outside the tested set, or career fit.
 
 ## Where to work
 
 - `app/` contains the Next.js App Router pages and shared visual styles. Page metadata lives beside each route.
 - `components/` contains interactive screens and the workspace provider. Keep third-party service calls out of presentational components.
 - `lib/career.ts` is the source of truth for track IDs, assessment answers, and roadmap tasks. Keep stable progress keys or write a migration for a change in their meaning.
+- `lib/aptitude.ts` defines the aptitude practice items and answer key. `lib/aptitude-feedback.json` contains the reviewed practice suggestions. Verify every answer and explanation when updating the question bank.
 - `lib/firebase.ts` initializes the browser SDK. The recovered Firebase Hosting bundle is a reference in the parent folder.
 - For framework APIs, use the official Next.js documentation for the installed version.
 

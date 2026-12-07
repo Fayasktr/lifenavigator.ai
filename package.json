@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "aptitude:draft-feedback": "node --env-file-if-exists=.env.local scripts/draft-aptitude-feedback.mjs"
   },
   "engines": {
     "node": "22.x"

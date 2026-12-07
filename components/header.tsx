@@ -5,7 +5,12 @@ import { usePathname } from 'next/navigation';
 import { Compass, Menu, UserRound, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-const items = [{ name: 'Explore', href: '/' }, { name: 'Roadmap', href: '/roadmap' }, { name: 'Mentorship', href: '/mentorship' }];
+const items = [
+  { name: 'Explore', href: '/' },
+  { name: 'Practice', href: '/aptitude' },
+  { name: 'Roadmap', href: '/roadmap' },
+  { name: 'Mentorship', href: '/mentorship' },
+];
 
 export function Brand() {
   return <Link className="brand" href="/" aria-label="LifeNavigator home">

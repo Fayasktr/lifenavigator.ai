@@ -1,6 +1,6 @@
 # LifeNavigator
 
-A Next.js career planner with a guided interest assessment, four career paths, a 12-month roadmap, milestone tracking, and private mentor conversation notes.
+A Next.js career planner with a guided interest assessment, short aptitude practice, four career paths, a 12-month roadmap, milestone tracking, and private mentor conversation notes.
 
 ## Run locally
 
@@ -15,13 +15,19 @@ Open [localhost:3000](http://localhost:3000). The landing page works without Fir
 
 The assessment asks which activities you would enjoy and recommends roadmaps from four career paths. It shows ties and close results and asks for your preferred study pace separately. See the [career assessment skill](.agents/skills/career-assessment/SKILL.md) for the design and scoring approach.
 
+## Aptitude practice
+
+The practice uses nine original questions across numbers, logic, and evidence. The app grades each answer against a fixed answer key and shows counts, explanations, and a practice suggestion for each skill. The score describes performance on this exercise. Attempts stay in the page session.
+
+To draft a new set of practice suggestions with OpenAI, set your own `OPENAI_API_KEY` in the shell or ignored `.env.local`, then run `npm.cmd run aptitude:draft-feedback --silent`. Review the proposed JSON before copying it into `lib/aptitude-feedback.json`. The script sends the question topics and editorial instructions. It uses no account or attempt data. The deployed app uses the reviewed JSON and can run without an OpenAI key. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+
 ## Database choice
 
 Use Firebase Auth and Cloud Firestore in `lifenav-d3cb9`. The app stores assessments, milestone checklists, and mentor notes together in a small owner-scoped document at `lifenavigatorV2Users/{uid}`. Firebase Auth supplies the UID that Firestore rules use to enforce ownership. Keeping both services avoids a data migration and an additional backend authorization layer. Atlas is a reasonable alternative if the product later needs broader cross-user aggregation or a dedicated MongoDB backend. Vercel can host the frontend with either database. [Firebase rules conditions](https://firebase.google.com/docs/firestore/security/rules-conditions) · [MongoDB Atlas on Vercel](https://www.mongodb.com/docs/atlas/reference/partner-integrations/vercel/)
 
 ## Firebase cloud sync
 
-The production Vercel environment uses the existing `lifenav-d3cb9` project. Google sign-in is required for the assessment, roadmap, and mentor notes. Firebase Auth authorizes `lifenavigator-next.vercel.app`, and Firestore rules scope each workspace document to its signed-in owner.
+The production Vercel environment uses the existing `lifenav-d3cb9` project. Google sign-in is required for the assessment, aptitude practice, roadmap, and mentor notes. Firebase Auth authorizes `lifenavigator-next.vercel.app`, and Firestore rules scope each workspace document to its signed-in owner.
 
 To reproduce the production Firebase configuration for another environment:
 
@@ -38,11 +44,11 @@ The Vercel Git integration builds the repository root and deploys `main` to prod
 
 ## Artwork
 
-The built-in ImageGen tool created the [homepage compass](public/compass.png).
+The built-in ImageGen tool created the [daylight compass photo](public/compass-daylight.webp).
 
 <details>
 <summary>Image prompt</summary>
 
-Create one square premium 3D product illustration for LifeNavigator, a modern and friendly career-planning web app. This is a raster hero background, no words, no UI, no typography, no logos, no people. Central object: a beautifully machined glossy translucent lavender and chrome navigation compass floating at a jaunty 30-degree diagonal, with distinct thick circular rings, a sharp dark-violet and pearl pointer, tiny etched ticks but absolutely no letters. A softly luminous dotted orbital path sweeps around it, with two tiny sparkling four-point highlights, no clutter. Background is a fully opaque, rich luminous vivid periwinkle violet studio gradient, slightly darker electric indigo at top left and lavender at lower right, with soft realistic contact glow. Modern polished tactile glass aesthetic, strong clean silhouette, crisp rendering with believable material, Apple-like product photography quality. Center the object and keep it within the central 75 percent of the square, with roughly 15 percent generous unoccupied margin so the edges can be cropped. Spacious, not busy, glossy highlights, absolutely no text or labels.
+A premium editorial product photograph for a modern career-exploration website, landscape 4:3 composition. A real brushed stainless steel pocket compass with a translucent pale sky-blue needle and off-white face, lying on lightly textured ivory paper and a pale ice-blue acrylic sheet on a desk. View from above at a small diagonal, clean daylight with a crisp but soft shadow, polished real metal and glass reflections. Put the compass toward the upper-right middle, fully visible, approximately 52% of the image width. The lower-left quarter is simple light ivory or softly blue negative space to support a website card layered separately. Subtle small unlettered tick marks only. Soft ivory, powder blue, silver; restrained and believable art direction, no people, no illustrations, no glow, no floating objects, no other props, no typography or words, no UI. Real product photography for a modern magazine.
 
 </details>

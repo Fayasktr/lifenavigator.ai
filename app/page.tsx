@@ -1,38 +1,41 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, Compass, LockKeyhole, Map, MessagesSquare, MoveUpRight, Sparkles } from 'lucide-react';
-import compass from '@/public/compass.png';
+import { ArrowDown, ArrowRight, Check, Compass, Map, ScanSearch } from 'lucide-react';
+import compass from '@/public/compass-daylight.webp';
 
 const steps = [
-  { icon: Compass, title: 'Discover what fits', text: 'Match your interests to four practical career paths.', href: '/assessment', color: 'violet' },
-  { icon: Map, title: 'Make a plan', text: 'Follow a year of milestones with real projects to show.', href: '/roadmap', color: 'blue' },
-  { icon: MessagesSquare, title: 'Get another perspective', text: 'Prepare better questions for a conversation with a mentor.', href: '/mentorship', color: 'peach' },
+  { icon: Compass, title: 'Explore your interests', text: 'Find out which tech tasks you’d enjoy trying.', href: '/assessment', color: 'violet' },
+  { icon: ScanSearch, title: 'Practice your reasoning', text: 'Try nine questions and see how to solve each one.', href: '/aptitude', color: 'blue' },
+  { icon: Map, title: 'Build your roadmap', text: 'Work toward a portfolio project, one step at a time.', href: '/roadmap', color: 'peach' },
 ];
 
 export default function Home() {
   return <>
     <section className="shell hero" aria-labelledby="hero-heading">
       <div className="hero-content">
-        <div className="hero-label"><Sparkles size={15} aria-hidden /> Career exploration</div>
-        <h1 id="hero-heading">Find your next <span>direction.</span></h1>
-        <p>Explore work you might enjoy, then turn your interests into a practical career roadmap.</p>
+        <p className="hero-label">For students and career switchers</p>
+        <h1 id="hero-heading">Find a tech career <span>to try.</span></h1>
+        <p className="hero-lead">Explore four tech careers, try a short aptitude practice test, and get a project-by-project roadmap.</p>
         <div className="hero-actions">
-          <Link className="button button-primary" href="/assessment">Take the assessment <ArrowRight size={19} aria-hidden /></Link>
-          <a className="text-action" href="#how-it-works">How it works <ArrowDown size={16} aria-hidden /></a>
+          <Link className="button button-primary" href="/assessment">Start with your interests <ArrowRight size={18} aria-hidden /></Link>
+          <a className="text-action" href="#example-roadmap">See an example <ArrowDown size={15} aria-hidden /></a>
         </div>
-        <p className="hero-meta"><LockKeyhole size={15} aria-hidden /> Sign in with Google to save your progress.</p>
       </div>
       <div className="hero-art">
         <div className="hero-image">
-          <Image src={compass} alt="A floating violet compass" fill sizes="(max-width: 640px) 92vw, (max-width: 1260px) 45vw, 540px" placeholder="blur" preload />
-          <div className="hero-reticle" aria-hidden="true" />
+          <Image src={compass} alt="" fill sizes="(max-width: 680px) 92vw, (max-width: 1260px) 45vw, 540px" placeholder="blur" preload />
         </div>
-        <div className="hero-caption"><span className="caption-icon"><MoveUpRight size={19} aria-hidden /></span><div><strong>4 career paths</strong><small>A 12-month plan for each</small></div></div>
+        <aside className="hero-caption" id="example-roadmap" aria-label="Example roadmap" tabIndex={-1}>
+          <p className="caption-label">Example roadmap</p>
+          <h2>Data analytics</h2>
+          <p><Check size={15} aria-hidden /> Clean a public dataset</p>
+          <p><Check size={15} aria-hidden /> Build an analysis dashboard</p>
+        </aside>
       </div>
     </section>
     <section className="steps" id="how-it-works" aria-labelledby="steps-title">
       <div className="shell">
-        <h2 id="steps-title">From interest to action</h2>
+        <h2 id="steps-title">Choose a next step</h2>
         <div className="steps-grid">
           {steps.map(({ icon: Icon, title, text, href, color }) => <Link href={href} className="step-card" key={href}>
             <div className={`step-icon ${color}`}><Icon size={22} aria-hidden /></div>
