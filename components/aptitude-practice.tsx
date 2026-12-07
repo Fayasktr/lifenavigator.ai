@@ -1,69 +1,59 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Check, ScanSearch } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { aptitudeDomains, aptitudeQuestions, scoreAptitude } from '@/lib/aptitude';
+import { aptitudeDomains, coreAptitudeTest, isAptitudeReport, type AptitudeQuestion } from '@/lib/aptitude-report';
+import { saveAptitudeReport } from '@/lib/aptitude-storage';
 
-export function AptitudePractice() {
-  const [step, setStep] = useState<number | null>(null);
+export function AptitudePractice({ questions }: { questions: AptitudeQuestion[] }) {
+  const router = useRouter();
+  const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [complete, setComplete] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
-  const total = aptitudeQuestions.length;
+  const question = questions[step];
+  const last = step + 1 === questions.length;
 
   function showQuestion(index: number) {
+    setError('');
     setStep(index);
     requestAnimationFrame(() => heading.current?.focus());
   }
 
-  const result = complete ? scoreAptitude(answers) : null;
-  if (result) return <section className="shell narrow page-space">
-    <div className="panel result-panel">
-      <p className="eyebrow">Aptitude practice</p>
-      <h1 ref={heading} tabIndex={-1}>{result.correct} out of {result.total} correct</h1>
-      <p className="page-lead">Here’s how you did on this set, with one way to practice each skill.</p>
-      <div className="skill-results">
-        {result.skills.map((skill) => <section className="skill-result" key={skill.id}>
-          <div><h2>{skill.label}</h2><strong>{skill.correct}/{skill.total}</strong></div>
-          <progress className="progress" aria-label={`${skill.label} score`} value={skill.correct} max={skill.total} />
-          <p>{skill.practice}</p>
-        </section>)}
-      </div>
-      <details className="answer-review">
-        <summary>Review your answers</summary>
-        <ol>{aptitudeQuestions.map((question, index) => <li key={question.question}>
-          <p><strong>{question.question}</strong></p>
-          <p>{question.scenario}</p>
-          <p>{answers[index] === question.answer ? 'Correct' : `You chose: ${question.options[answers[index]]}`}</p>
-          <p><strong>Answer:</strong> {question.options[question.answer]} {question.explanation}</p>
-        </li>)}</ol>
-      </details>
-      <div className="row-actions"><button type="button" className="button button-outline" onClick={() => {
-        setAnswers([]);
-        setComplete(false);
-        showQuestion(0);
-      }}>Practice again</button></div>
-    </div>
-  </section>;
+  async function submit() {
+    if (!last) return showQuestion(step + 1);
+    setError('');
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/aptitude/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ testId: coreAptitudeTest.id, answers }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const result = await response.json();
+      if (!response.ok || !isAptitudeReport(result.report)) {
+        throw new Error(result.error?.message || 'Your results couldn’t load. Try again.');
+      }
+      saveAptitudeReport(result.report);
+      router.push('/aptitude/results');
+    } catch (error) {
+      setError(error instanceof Error && error.name === 'Error' ? error.message : 'Your results couldn’t load. Try again.');
+      setSubmitting(false);
+    }
+  }
 
-  if (step === null) return <section className="shell narrow page-space">
-    <div className="panel result-panel">
-      <div className="step-icon blue"><ScanSearch size={23} aria-hidden /></div>
-      <h1>Aptitude practice</h1>
-      <p className="page-lead">Try nine short scenarios on numbers, logic, and evidence. Take your time, then see how to work through each answer.</p>
-      <p className="muted">This practice score reflects this set of questions. You can review your results until you leave the page.</p>
-      <div className="row-actions"><button type="button" className="button button-primary" onClick={() => showQuestion(0)}>Start practice <ArrowRight size={18} aria-hidden /></button></div>
-    </div>
-  </section>;
-
-  const question = aptitudeQuestions[step];
   return <section className="shell narrow page-space">
-    <div className="progress-label"><span>{aptitudeDomains[question.domain]}</span><span>{step + 1} of {total}</span></div>
-    <progress className="progress" aria-label="Practice progress" value={step + 1} max={total} />
+    <Link href="/aptitude" className="text-action test-back"><ArrowLeft size={15} aria-hidden /> Aptitude tests</Link>
+    <div className="progress-label"><span>{aptitudeDomains[question.domain]}</span><span>{step + 1} of {questions.length}</span></div>
+    <progress className="progress" aria-label="Test progress" value={step + 1} max={questions.length} />
     <div className="panel assessment-panel">
       <h1 ref={heading} tabIndex={-1}>{question.question}</h1>
       <p className="page-lead">{question.scenario}</p>
-      <fieldset className="choices">
+      <fieldset className="choices" disabled={submitting}>
         <legend className="sr-only">Choose one answer</legend>
         {question.options.map((option, index) => {
           const selected = answers[step] === index;
@@ -78,15 +68,13 @@ export function AptitudePractice() {
         })}
       </fieldset>
       <div className="assessment-actions">
-        <button type="button" className="button button-outline" disabled={step === 0} onClick={() => showQuestion(step - 1)}><ArrowLeft size={17} aria-hidden /> Back</button>
-        <button type="button" className="button button-primary" disabled={answers[step] === undefined} onClick={() => {
-          if (step + 1 < total) showQuestion(step + 1);
-          else {
-            setComplete(true);
-            requestAnimationFrame(() => heading.current?.focus());
-          }
-        }}>{step + 1 === total ? 'See my results' : 'Continue'} <ArrowRight size={18} aria-hidden /></button>
+        <button type="button" className="button button-outline" disabled={!step || submitting} onClick={() => showQuestion(step - 1)}><ArrowLeft size={17} aria-hidden /> Back</button>
+        <button type="button" className="button button-primary" disabled={answers[step] === undefined || submitting} onClick={submit}>
+          {submitting ? 'Preparing results…' : last ? 'See my results' : 'Continue'} <ArrowRight size={18} aria-hidden />
+        </button>
       </div>
+      {submitting && <p className="sr-only" role="status">Preparing your results.</p>}
+      {error && <p className="muted" role="alert">{error}</p>}
     </div>
   </section>;
 }

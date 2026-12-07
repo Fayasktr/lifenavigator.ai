@@ -17,9 +17,9 @@ The assessment asks which activities you would enjoy and recommends roadmaps fro
 
 ## Aptitude practice
 
-The practice uses nine original questions across numbers, logic, and evidence. The app grades each answer against a fixed answer key and shows counts, explanations, and a practice suggestion for each skill. The score describes performance on this exercise. Attempts stay in the page session.
+The free [aptitude section](https://lifenavigator-next.vercel.app/aptitude) is open without an account. Core reasoning uses nine original questions across numbers, logic, and evidence. The server grades each attempt and returns its score and answer review. The result is available in the same browser through **View latest results**. Test access is defined per test, with Core reasoning set to free.
 
-To draft a new set of practice suggestions with OpenAI, set your own `OPENAI_API_KEY` in the shell or ignored `.env.local`, then run `npm.cmd run aptitude:draft-feedback --silent`. Review the proposed JSON before copying it into `lib/aptitude-feedback.json`. The script sends the question topics and editorial instructions. It uses no account or attempt data. The deployed app uses the reviewed JSON and can run without an OpenAI key. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+For live coaching, add `OPENAI_API_KEY` as a **Production secret** in the Vercel project and redeploy. Use ignored `.env.local` for local testing. The server defaults to `gpt-6-luna` and accepts an optional `OPENAI_FEEDBACK_MODEL` override. The Responses API receives skill counts and explanations for missed questions. The server validates the structured response before displaying it. A missing key, timeout, or provider error leaves the score and answer review available. Equivalent patterns share a model call within an instance, and new calls are capped per warm instance. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
 
 ## Database choice
 
@@ -27,7 +27,7 @@ Use Firebase Auth and Cloud Firestore in `lifenav-d3cb9`. The app stores assessm
 
 ## Firebase cloud sync
 
-The production Vercel environment uses the existing `lifenav-d3cb9` project. Google sign-in is required for the assessment, aptitude practice, roadmap, and mentor notes. Firebase Auth authorizes `lifenavigator-next.vercel.app`, and Firestore rules scope each workspace document to its signed-in owner.
+The production Vercel environment uses the existing `lifenav-d3cb9` project. Google sign-in is required for the interest assessment, roadmap, and mentor notes. Firebase Auth authorizes `lifenavigator-next.vercel.app`, and Firestore rules scope each workspace document to its signed-in owner.
 
 To reproduce the production Firebase configuration for another environment:
 
@@ -44,11 +44,4 @@ The Vercel Git integration builds the repository root and deploys `main` to prod
 
 ## Artwork
 
-The built-in ImageGen tool created the [daylight compass photo](public/compass-daylight.webp).
-
-<details>
-<summary>Image prompt</summary>
-
-A premium editorial product photograph for a modern career-exploration website, landscape 4:3 composition. A real brushed stainless steel pocket compass with a translucent pale sky-blue needle and off-white face, lying on lightly textured ivory paper and a pale ice-blue acrylic sheet on a desk. View from above at a small diagonal, clean daylight with a crisp but soft shadow, polished real metal and glass reflections. Put the compass toward the upper-right middle, fully visible, approximately 52% of the image width. The lower-left quarter is simple light ivory or softly blue negative space to support a website card layered separately. Subtle small unlettered tick marks only. Soft ivory, powder blue, silver; restrained and believable art direction, no people, no illustrations, no glow, no floating objects, no other props, no typography or words, no UI. Real product photography for a modern magazine.
-
-</details>
+The homepage uses a CSS route illustration and the LifeNavigator compass mark.

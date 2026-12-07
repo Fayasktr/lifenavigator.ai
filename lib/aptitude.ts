@@ -1,18 +1,6 @@
-import feedback from './aptitude-feedback.json';
+import { aptitudeDomains, coreAptitudeTest, type AptitudeDomain, type AptitudeQuestion, type AptitudeReport, type AptitudeReview } from './aptitude-report';
 
-export const aptitudeDomains = {
-  numbers: 'Working with numbers',
-  logic: 'Logical reasoning',
-  evidence: 'Reading evidence',
-} as const;
-
-export type AptitudeDomain = keyof typeof aptitudeDomains;
-
-type Question = {
-  domain: AptitudeDomain;
-  scenario: string;
-  question: string;
-  options: readonly [string, string, string, string];
+type Question = AptitudeQuestion & {
   answer: 0 | 1 | 2 | 3;
   explanation: string;
 };
@@ -92,7 +80,11 @@ export const aptitudeQuestions: readonly Question[] = [
   },
 ];
 
-export function scoreAptitude(selections: readonly (number | undefined)[]) {
+export function publicAptitudeQuestions(): AptitudeQuestion[] {
+  return aptitudeQuestions.map(({ domain, scenario, question, options }) => ({ domain, scenario, question, options }));
+}
+
+export function scoreAptitude(selections: readonly unknown[]): Omit<AptitudeReport, 'coaching'> | null {
   if (selections.length !== aptitudeQuestions.length) return null;
 
   const results = {
@@ -100,27 +92,30 @@ export function scoreAptitude(selections: readonly (number | undefined)[]) {
     logic: { correct: 0, total: 0 },
     evidence: { correct: 0, total: 0 },
   };
-  let correct = 0;
+  const review: AptitudeReview[] = [];
 
   for (const [index, item] of aptitudeQuestions.entries()) {
     const choice = selections[index];
-    if (choice === undefined || !Number.isInteger(choice) || choice < 0 || choice >= item.options.length) return null;
+    if (typeof choice !== 'number' || !Number.isInteger(choice) || choice < 0 || choice >= item.options.length) return null;
     const score = results[item.domain];
     score.total++;
-    if (choice === item.answer) {
-      score.correct++;
-      correct++;
-    }
+    const correct = choice === item.answer;
+    if (correct) score.correct++;
+    review.push({
+      domain: item.domain, question: item.question, scenario: item.scenario, selected: item.options[choice],
+      answer: item.options[item.answer], explanation: item.explanation, correct,
+    });
   }
 
   return {
-    correct,
+    version: 1,
+    testId: coreAptitudeTest.id,
+    correct: review.filter((item) => item.correct).length,
     total: aptitudeQuestions.length,
     skills: (Object.keys(aptitudeDomains) as AptitudeDomain[]).map((id) => ({
       id,
-      label: aptitudeDomains[id],
       ...results[id],
-      practice: feedback[id][results[id].correct],
     })),
+    review,
   };
 }
