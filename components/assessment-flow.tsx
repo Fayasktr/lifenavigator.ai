@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { assessmentArea, assessmentQuestion, assessmentQuestionCount, careerAreas, isAssessmentAnswer, isCareerArea, paces, summarizeInterests, tracks, type CareerArea, type Pace, type TrackId } from '@/lib/career';
 import { useWorkspace } from '@/components/workspace';
+import { CareerEvaluation } from '@/components/career-evaluation';
+import { assessmentFingerprint } from '@/lib/career-evaluation-report';
 
 const questionCount = assessmentQuestionCount + 1;
 const areaIds = Object.keys(careerAreas) as CareerArea[];
@@ -109,6 +111,7 @@ export function AssessmentFlow() {
         <p className="muted">Your choices suggest a starting point among the paths you compared.</p>
         {message && <p role="status" className="muted">{message}</p>}
       </div>
+      {user && <CareerEvaluation key={`${user.uid}:${assessmentFingerprint(result)}`} assessment={result} user={user} />}
     </section>;
   }
 

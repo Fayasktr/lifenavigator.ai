@@ -120,6 +120,14 @@ input:checked + .radio-mark, input:checked + .check-mark { background: var(--acc
 .row-actions { justify-content: flex-start; }
 .result-note { display: grid; gap: 3px; margin-top: 17px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); font-size: .9rem; }
 .result-note span { color: var(--muted); }
+.career-evaluation { margin-top: 16px; }
+.career-evaluation h2 { font-size: 1.28rem; }
+.career-evaluation h3 { margin: 18px 0 7px; }
+.career-evaluation > p { margin: 9px 0; }
+.career-evaluation .button { margin-top: 5px; }
+.evaluation-evidence { list-style: none; padding: 0; display: grid; gap: 8px; margin: 0; }
+.evaluation-evidence li { padding: 12px; background: var(--well); border-radius: 10px; border: 1px solid var(--line); }
+.evaluation-evidence p { margin-top: 5px; color: var(--muted); }
 .muted { color: var(--muted); font-size: .86rem; margin-top: 13px; }
 .muted:empty { display: none; }
 .page-intro { display: flex; justify-content: space-between; gap: 15px; align-items: end; margin-bottom: 22px; }

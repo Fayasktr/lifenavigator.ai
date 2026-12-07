@@ -15,11 +15,15 @@ Open [localhost:3000](http://localhost:3000). The landing page works without Fir
 
 Choose the technology assessment to compare four tech roles, or compare medicine, law, and the Indian Police Service in India. The assessment counts the activities you choose, shows ties and close results, and uses your study pace separately. The results suggest paths to explore. See the [career assessment skill](.agents/skills/career-assessment/SKILL.md) for the design and scoring approach.
 
+## AI career evaluation
+
+On the saved assessment result, choose **Generate AI evaluation**. The server reads the signed-in user's saved assessment with their Firebase ID token. OpenAI receives the selected activities, track counts, and study pace. The response explains the choices, cites two actual selections, gives a short trial activity for each leading or close path, and suggests a reflection question. The server validates the response before displaying it. The AI evaluation stays in the current browser tab, and the assessment remains saved to Firebase. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+
 ## Aptitude practice
 
 The free [aptitude section](https://lifenavigator-next.vercel.app/aptitude) is open without an account. Quick reasoning is a three-question starter test also available on the homepage. Core reasoning uses nine longer questions across numbers, logic, and evidence. The server grades each attempt and returns its score and answer review. The latest result is available in the same browser through **View latest results**.
 
-The OpenAI Responses API powers optional aptitude coaching. It receives skill counts and explanations for missed questions, and the server validates the structured response before displaying it. A missing key, timeout, or provider error leaves the score and answer review available. Equivalent patterns share a model call within an instance, and new calls are capped per warm instance. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+The OpenAI Responses API powers optional aptitude coaching. It receives topic counts and the exercise questions, chosen answers, and answer explanations for this attempt. The server validates the structured response before displaying it. A missing key, timeout, or provider error leaves the score and answer review available. Identical attempts share a model call within an instance for up to 30 minutes, and new calls are capped per warm instance.
 
 ## Environment variables
 
@@ -31,7 +35,7 @@ Set these in the [Vercel project settings](https://vercel.com/fayas-kps-projects
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Firebase Auth domain, `lifenav-d3cb9.firebaseapp.com` in production |
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Firebase project ID, `lifenav-d3cb9` in production |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web app ID from Project settings |
-| `OPENAI_API_KEY` | Server-only OpenAI API project key. Use a Vercel Production secret to enable aptitude coaching. |
+| `OPENAI_API_KEY` | Server-only OpenAI API project key. Use a Vercel Production secret to enable career evaluation and aptitude coaching. |
 | `OPENAI_FEEDBACK_MODEL` | Optional server-side model override. Defaults to `gpt-6-luna`. |
 
 ## Database choice
