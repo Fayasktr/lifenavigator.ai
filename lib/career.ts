@@ -139,7 +139,26 @@ const techQuestions: readonly InterestQuestion<TechTrackId>[] = [
 ];
 
 export const paces = ['2–3 hours', '4–6 hours', '7+ hours'] as const;
-export type Pace = (typeof paces)[number];
+export const minWeeklyHours = 1;
+export const maxWeeklyHours = 8;
+export type Pace = (typeof paces)[number] | number;
+
+export function isWeeklyHours(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= minWeeklyHours && value <= maxWeeklyHours;
+}
+
+export function parseWeeklyHours(value: string): number | undefined {
+  const hours = Number(value);
+  return /^\d+$/.test(value) && isWeeklyHours(hours) ? hours : undefined;
+}
+
+export function isPace(value: unknown): value is Pace {
+  return isWeeklyHours(value) || paces.some((pace) => pace === value);
+}
+
+export function formatWeeklyPace(pace: Pace): string {
+  return typeof pace === 'string' ? pace : `${pace} ${pace === 1 ? 'hour' : 'hours'}`;
+}
 export type Assessment = { answers: TrackId[]; pace: Pace };
 
 export const careerAreas = {
@@ -232,7 +251,7 @@ export function resolveRoadmapTrack(
 export function isAssessment(value: unknown): value is Assessment {
   if (!value || typeof value !== 'object') return false;
   const { answers, pace } = value as Assessment;
-  if (!Array.isArray(answers) || answers.length !== assessmentQuestionCount || !paces.includes(pace)) return false;
+  if (!Array.isArray(answers) || answers.length !== assessmentQuestionCount || !isPace(pace)) return false;
   const area = assessmentArea(answers);
   return answers.every((answer) => isAssessmentAnswer(answer, area));
 }

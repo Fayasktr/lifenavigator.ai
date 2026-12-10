@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, Flag, LockKeyhole, MoveUpRight } from 'lucide-react';
-import { beyondTechPhases, phases, resolveRoadmapTrack, summarizeInterests, trackIds, tracks } from '@/lib/career';
+import { beyondTechPhases, formatWeeklyPace, phases, resolveRoadmapTrack, summarizeInterests, trackIds, tracks } from '@/lib/career';
 import { useWorkspace } from '@/components/workspace';
 
 export function Roadmap() {
@@ -42,7 +42,7 @@ export function Roadmap() {
       <div className="step-icon violet"><Flag size={22} aria-hidden /></div>
       <div><h2>{track.title}</h2><p>{track.project}</p>
         {track.source && <p><a className="text-action" href={track.source.href}>{track.source.label} <MoveUpRight size={15} aria-hidden /></a></p>}
-        {data.assessment && <p className="pace">Your study pace · {data.assessment.pace} a week</p>}
+        {data.assessment && <p className="pace">Your study pace · {formatWeeklyPace(data.assessment.pace)} a week</p>}
       </div>
     </div>
     <div className="progress-label"><span>Your progress</span><span>{completed} of {total} milestones</span></div>

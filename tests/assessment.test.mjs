@@ -13,7 +13,7 @@ const hook = registerHooks({
 const { publicAptitudeQuestions, scoreAptitude } = await import('../lib/aptitude.ts');
 const {
   assessmentArea, assessmentQuestion, assessmentQuestionCount,
-  isAssessment, paces, resolveRoadmapTrack, summarizeInterests, trackIds, tracks,
+  formatWeeklyPace, isAssessment, paces, parseWeeklyHours, resolveRoadmapTrack, summarizeInterests, trackIds, tracks,
 } = await import('../lib/career.ts');
 hook.deregister();
 
@@ -128,4 +128,20 @@ test('different questionnaires stay separate and tied paths stay selectable', ()
   assert.deepEqual(leading, ['law', 'ips']);
   assert.equal(resolveRoadmapTrack(null, leading, { 'medicine-0-0': true }), undefined);
   assert.equal(resolveRoadmapTrack('ips', leading), 'ips');
+});
+
+test('typed study hours are validated and legacy study ranges are still readable', () => {
+  const answers = Array(8).fill('engineering');
+  for (const hours of [1, 5, 8]) {
+    assert.equal(parseWeeklyHours(String(hours)), hours);
+    assert.ok(isAssessment({ answers, pace: hours }));
+  }
+  for (const input of ['', ' ', '0', '9', '-1', '2.5', '1e0', 'eight']) {
+    assert.equal(parseWeeklyHours(input), undefined);
+  }
+  for (const pace of [0, 9, 1.5, '5', null]) assert.equal(isAssessment({ answers, pace }), false);
+  assert.equal(formatWeeklyPace(1), '1 hour');
+  assert.equal(formatWeeklyPace(5), '5 hours');
+  assert.equal(formatWeeklyPace('7+ hours'), '7+ hours');
+  assert.ok(isAssessment({ answers, pace: '7+ hours' }));
 });

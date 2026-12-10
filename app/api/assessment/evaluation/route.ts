@@ -46,13 +46,13 @@ export async function POST(request: Request) {
 
     type AssessmentFields = {
       answers?: { arrayValue?: { values?: { stringValue?: string }[] } };
-      pace?: { stringValue?: string };
+      pace?: { stringValue?: string; integerValue?: string };
     };
     const document = await response.json() as { fields?: { assessment?: { mapValue?: { fields?: AssessmentFields } } } };
     const stored = document.fields?.assessment?.mapValue?.fields;
     const assessment = {
       answers: stored?.answers?.arrayValue?.values?.map((item) => item.stringValue),
-      pace: stored?.pace?.stringValue,
+      pace: stored?.pace?.integerValue !== undefined ? Number(stored.pace.integerValue) : stored?.pace?.stringValue,
     };
     if (!isAssessment(assessment)) return reply({ status: 'assessment_required' }, 409);
     if (assessmentFingerprint(assessment) !== fingerprint) return reply({ status: 'assessment_changed' }, 409);
