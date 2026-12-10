@@ -15,6 +15,10 @@ Open [localhost:3000](http://localhost:3000). The landing page works without Fir
 
 Choose the technology assessment to compare four tech roles, or compare medicine, law, and the Indian Police Service in India. The assessment counts the activities you choose, shows ties and close results, and uses your study pace separately. The results suggest paths to explore. See the [career assessment skill](.agents/skills/career-assessment/SKILL.md) for the design and scoring approach.
 
+## Install LifeNavigator
+
+Open the site over HTTPS and use your browser’s Install or Add to Home Screen action. The app opens in its own window. Account features and aptitude grading still need a connection; offline navigation only shows a reconnect message and never saves account pages to the service-worker cache.
+
 ## AI career map
 
 On the saved assessment result, choose **Generate career map**. The server reads the signed-in user's saved assessment with their Firebase ID token. OpenAI receives the selected activities, track counts, study pace, and the careers and work areas available in that questionnaire.
