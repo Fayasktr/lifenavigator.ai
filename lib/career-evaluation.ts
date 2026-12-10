@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { assessmentArea, assessmentQuestion, assessmentTracks, careerAreas, summarizeInterests, tracks, type Assessment } from './career';
+import { formatWeeklyPace, assessmentArea, assessmentQuestion, assessmentTracks, careerAreas, summarizeInterests, tracks, type Assessment } from './career';
 import { assessmentFingerprint, careerBranches, careerMapVersion, isCareerEvaluation, maxCareerPaths, type CareerEvaluationReport } from './career-evaluation-report';
 import { getOpenAISettings, requestStructuredOutput } from './openai-structured';
 
@@ -49,7 +49,7 @@ export async function evaluateCareer(assessment: Assessment) {
     instructions,
     input: {
       area: careerAreas[area].title,
-      weeklyAvailability: assessment.pace,
+      weeklyAvailability: formatWeeklyPace(assessment.pace),
       leading,
       close,
       recommendationCount,

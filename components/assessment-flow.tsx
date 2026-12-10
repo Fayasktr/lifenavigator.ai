@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, Check, Compass } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { assessmentArea, assessmentQuestion, assessmentQuestionCount, careerAreas, isAssessmentAnswer, isCareerArea, paces, summarizeInterests, tracks, type CareerArea, type Pace, type TrackId } from '@/lib/career';
+import { assessmentArea, assessmentQuestion, assessmentQuestionCount, careerAreas, isAssessmentAnswer, isCareerArea, isWeeklyHours, maxWeeklyHours, minWeeklyHours, parseWeeklyHours, summarizeInterests, tracks, type CareerArea, type TrackId } from '@/lib/career';
 import { useWorkspace } from '@/components/workspace';
 import { CareerEvaluation } from '@/components/career-evaluation';
 import { assessmentFingerprint } from '@/lib/career-evaluation-report';
@@ -15,7 +15,8 @@ export function AssessmentFlow() {
   const { data, user, save, canSave, message } = useWorkspace();
   const [area, setArea] = useState<CareerArea>();
   const [answers, setAnswers] = useState<TrackId[]>([]);
-  const [pace, setPace] = useState<Pace>();
+  const [weeklyHours, setWeeklyHours] = useState('');
+  const pace = parseWeeklyHours(weeklyHours);
   const [step, setStep] = useState(0);
   const [editing, setEditing] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
@@ -35,14 +36,14 @@ export function AssessmentFlow() {
         : !isCareerArea(savedArea) || !draft.answers.every((answer: unknown) => isAssessmentAnswer(answer, savedArea))) return;
       setArea(savedArea ?? undefined);
       setAnswers(draft.answers);
-      if (paces.includes(draft.pace)) setPace(draft.pace);
+      if (isWeeklyHours(draft.pace)) setWeeklyHours(String(draft.pace));
       setStep(Math.min(Number.isInteger(draft.step) ? Math.max(0, draft.step) : 0, draft.answers.length));
       setEditing(true);
     } catch { /* The assessment still works without session storage. */ }
     finally { setDraftReady(true); }
   }, [draftKey, legacyDraftKey]);
 
-  function saveDraft(area: CareerArea | undefined, answers: TrackId[], pace: Pace | undefined, step: number) {
+  function saveDraft(area: CareerArea | undefined, answers: TrackId[], pace: number | undefined, step: number) {
     if (!draftKey) return;
     try { sessionStorage.setItem(draftKey, JSON.stringify({ area: area ?? null, answers, pace, step })); }
     catch { /* Keep the current answers in memory. */ }
@@ -79,7 +80,7 @@ export function AssessmentFlow() {
     setEditing(true);
     setArea(area);
     setAnswers([]);
-    setPace(undefined);
+    setWeeklyHours('');
     setStep(0);
     saveDraft(area, [], undefined, 0);
     requestAnimationFrame(() => heading.current?.focus());
@@ -136,24 +137,39 @@ export function AssessmentFlow() {
 
   const question = step < assessmentQuestionCount ? assessmentQuestion(area, step) : undefined;
   const isPace = !question;
-  const choices = question?.choices ?? paces.map((value) => ({ value, label: value }));
   const selected = isPace ? pace : answers[step];
+  const invalidHours = weeklyHours !== '' && pace === undefined;
   return <section className="shell narrow page-space">
     <div className="progress-label"><span>{careerAreas[area].title}</span><span>{step + 1} of {questionCount}</span></div>
     <progress className="progress" aria-label="Assessment progress" value={step + 1} max={questionCount} />
     <div className="panel assessment-panel">
-      <h1 ref={heading} tabIndex={-1}>{question?.title ?? 'How much time can you set aside each week?'}</h1>
-      <p className="page-lead">{isPace ? 'This sets your study pace. Your career suggestions come from the previous choices.' : 'Pick the task you’d most like to try.'}</p>
-      <fieldset className="choices" disabled={saving}>
+      <h1 ref={heading} tabIndex={-1}>{question?.title ?? 'How many hours can you study each week?'}</h1>
+      <p className="page-lead">{isPace ? 'This sets your study pace. It doesn’t change your career suggestions.' : 'Pick the task you’d most like to try.'}</p>
+      {question ? <fieldset className="choices" disabled={saving}>
         <legend className="sr-only">Choose one answer</legend>
-        {choices.map(({ value, label }) => <label className={selected === value ? 'choice selected' : 'choice'} key={value}>
+        {question.choices.map(({ value, label }) => <label className={selected === value ? 'choice selected' : 'choice'} key={value}>
           <input type="radio" name={`question-${step}`} value={value} checked={selected === value} onChange={() => {
-            if (isPace) { setPace(value as Pace); saveDraft(area, answers, value as Pace, step); }
-            else { const next = [...answers]; next[step] = value as TrackId; setAnswers(next); saveDraft(area, next, pace, step); }
+            const next = [...answers];
+            next[step] = value;
+            setAnswers(next);
+            saveDraft(area, next, pace, step);
           }} />
           <span className="radio-mark">{selected === value && <Check size={14} aria-hidden />}</span><span>{label}</span>
         </label>)}
-      </fieldset>
+      </fieldset> : <>
+        <label className="field weekly-hours-field">Hours per week
+          <input type="number" inputMode="numeric" min={minWeeklyHours} max={maxWeeklyHours} step={1}
+            value={weeklyHours} disabled={saving} required aria-invalid={invalidHours}
+            aria-describedby="weekly-hours-help" onChange={(event) => {
+              const next = event.currentTarget.value;
+              setWeeklyHours(next);
+              saveDraft(area, answers, parseWeeklyHours(next), step);
+            }} />
+        </label>
+        <p id="weekly-hours-help" className={invalidHours ? 'weekly-hours-error' : 'muted'} aria-live="polite">
+          {invalidHours ? 'Enter a whole number from 1 to 8.' : 'Type a number from 1 to 8.'}
+        </p>
+      </>}
       <div className="assessment-actions">
         <button type="button" className="button button-outline" onClick={() => goTo(step - 1)} disabled={saving}><ArrowLeft size={17} aria-hidden /> {step ? 'Back' : 'Change area'}</button>
         <button type="button" className="button button-primary" onClick={submit} disabled={!selected || saving || (isPace && !canSave)}>{saving ? 'Saving…' : isPace ? 'See my results' : 'Continue'} <ArrowRight size={18} aria-hidden /></button>

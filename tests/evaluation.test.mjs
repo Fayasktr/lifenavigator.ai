@@ -72,7 +72,7 @@ function careerRequest(assessment, authorization = 'Bearer fixture-token', uid =
 function savedDocument(assessment) {
   return Response.json({ fields: { assessment: { mapValue: { fields: {
     answers: { arrayValue: { values: assessment.answers.map((stringValue) => ({ stringValue })) } },
-    pace: { stringValue: assessment.pace },
+    pace: typeof assessment.pace === 'number' ? { integerValue: String(assessment.pace) } : { stringValue: assessment.pace },
   } } } } });
 }
 
@@ -203,4 +203,17 @@ test('aptitude coaching sees the actual missed answer and cannot change the scor
   assert.equal(report.correct, 2);
   assert.equal(report.total, 3);
   assert.deepEqual(report.coaching, { status: 'ready', model: 'gpt-6-luna-test', content: mockCoaching });
+});
+
+test('career map uses exact study hours saved in Firestore', async (t) => {
+  setTestEnvironment(t, 'fixture-key');
+  const numeric = { ...medicine, pace: 5 };
+  const requests = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (new URL(url).hostname === 'firestore.googleapis.com') return savedDocument(numeric);
+    const payload = JSON.parse(JSON.parse(init.body).input);
+    assert.equal(payload.weeklyAvailability, '5 hours');
+    return openAIResponse(medicineOutput);
+  });
+  assert.equal((await careerPost(careerRequest(numeric))).status, 200);
+  assert.equal(requests.mock.callCount(), 2);
 });

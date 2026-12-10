@@ -162,7 +162,11 @@ input:checked + .radio-mark, input:checked + .check-mark { background: var(--acc
 .roadmap-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 9px; margin-top: 18px; }
 .roadmap-footer small { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .field { display: grid; gap: 6px; color: var(--ink); font-size: .85rem; font-weight: 670; }
-.field select, .field textarea { border: 1px solid #879eae; border-radius: 9px; padding: 10px 11px; background: #fff; color: var(--ink); font-weight: 450; }
+.field select, .field textarea, .field input[type="number"] { border: 1px solid #879eae; border-radius: 9px; padding: 10px 11px; background: #fff; color: var(--ink); font-weight: 450; }
+.weekly-hours-field { margin-top: 16px; max-width: 160px; }
+.weekly-hours-field input { min-height: 44px; width: 100%; font-size: 1rem; }
+.weekly-hours-field input[aria-invalid="true"] { border-color: #a22e26; }
+.weekly-hours-error { color: #a22e26; }
 .field textarea { width: 100%; resize: vertical; min-height: 115px; }
 .field textarea::placeholder { color: #607486; }
 .notes-panel { margin-top: 18px; }
